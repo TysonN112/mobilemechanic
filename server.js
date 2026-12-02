@@ -91,7 +91,7 @@ export function createApp({
           scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", "blob:", "data:"],
-          connectSrc: ["'self'"],
+          connectSrc: ["'self'", "blob:"],
           workerSrc: ["'self'", "blob:"],
         },
       },

@@ -1,0 +1,42 @@
+[
+  {
+    "file": "alternator.glb",
+    "author": "Innerscene",
+    "license": "CC0-1.0",
+    "source": "https://www.innerscene.com/api/library/car-alternator-1f116d77/download",
+    "date": "2026-12-02",
+    "bytes": 1700696,
+    "sha256": "9886c03a6c7eb4f500a8e27a6873699ef3c616ead7844567e845597fddbcd02e",
+    "notes": "Generic visual reference; not vehicle fitment data."
+  },
+  {
+    "file": "headlight.glb",
+    "author": "Innerscene",
+    "license": "CC0-1.0",
+    "source": "https://www.innerscene.com/api/library/car-headlamp-unit-0da2c31d/download",
+    "date": "2026-12-02",
+    "bytes": 407952,
+    "sha256": "99e64d8abca2b323b36ec6b6026cdd384306fbb379108010f154dfc7710631c2",
+    "notes": "Generic visual reference; not vehicle fitment data."
+  },
+  {
+    "file": "brake-pads.glb",
+    "author": "NVIDIA; GLB conversion by CodePawl",
+    "license": "CC-BY-4.0",
+    "source": "https://huggingface.co/datasets/codepawl/simready-glb/resolve/main/glb/brakeSystem_pad_b01.glb",
+    "date": "2026-12-02",
+    "bytes": 463284,
+    "sha256": "b8d0ab509d2bb6b5809c804b2ece8bd9c1d9120af37d6d327c36798e4625f5fe",
+    "notes": "Generic visual reference; not vehicle fitment data."
+  },
+  {
+    "file": "cabin-filter.glb",
+    "author": "Mobile Mechanic",
+    "license": "MIT",
+    "source": "scripts/build-cabin-filter.js",
+    "date": "2026-12-02",
+    "bytes": 20296,
+    "sha256": "79e321af71f26f1ec78fd18959de086a102b1cabe7d0e2e81dc6ff52b39820af",
+    "notes": "Generic visual reference; not vehicle fitment data."
+  }
+]
