@@ -183,15 +183,11 @@ p {
   color: var(--blue);
   display: grid;
   place-items: center;
-  background: #101722;
-}
-.brand-mark .brand-monogram {
-  width: 29px;
-  height: 25px;
-  stroke-width: 3.5;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
-  transform: skewX(-8deg);
+  background: #1c2a3d;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  flex-shrink: 0;
 }
 .brand small {
   font-size: 10px;
@@ -324,7 +320,7 @@ main {
 }
 .garage-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 285px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 .card {
@@ -466,7 +462,17 @@ main {
   font-size: 12px;
 }
 .vehicle-specs {
-  padding: 20px;
+  padding: 28px;
+}
+.vehicle-specs .mini-heading h3 {
+  font-size: 22px;
+}
+.vehicle-specs .spec-row {
+  font-size: 16px;
+  padding: 18px 0;
+}
+.vehicle-specs .spec-row span:last-child {
+  text-align: right;
 }
 .mini-heading {
   display: flex;
@@ -1200,7 +1206,7 @@ footer {
 }
 @media (min-width: 1500px) {
   .garage-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr);
   }
   .model {
     height: 370px;
@@ -1224,7 +1230,7 @@ footer {
     padding: 28px 25px;
   }
   .garage-grid {
-    grid-template-columns: minmax(0, 1fr) 250px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 15px;
   }
   .component-grid {
@@ -1265,7 +1271,7 @@ footer {
     grid-template-columns: 1fr;
   }
   .side-stack {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
   .assist-card {
     padding: 25px 22px;
@@ -1317,7 +1323,7 @@ footer {
     padding: 0 10px 7px;
     border-right: 0;
     border-top: 1px solid var(--line);
-    background: #141920f5;
+    background: #000;
     backdrop-filter: blur(15px);
   }
   .sidebar > .brand,
@@ -1453,7 +1459,7 @@ footer {
     display: none;
   }
   .vehicle-specs {
-    display: none;
+    padding: 22px;
   }
   .component-card {
     padding: 16px 12px;

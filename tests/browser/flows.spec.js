@@ -1,4 +1,13 @@
 import { test, expect } from "@playwright/test";
+
+async function fillVehicleDetails(page) {
+  await page.getByRole("textbox", { name: "Make", exact: true }).fill("Acura");
+  await page.getByRole("textbox", { name: "Model", exact: true }).fill("MDX");
+  await page.getByRole("spinbutton", { name: "Year", exact: true }).fill("2017");
+  await page.getByLabel("Trim (confirm)").fill("Technology Package");
+  await page.getByLabel("Engine (confirm)").fill("3.5L V6");
+  await page.getByLabel("Drivetrain (confirm)").fill("SH-AWD");
+}
 test("mobile garage, parts search, symptom guide and honest sample marketplace", async ({
   page,
 }) => {
@@ -77,6 +86,7 @@ test("a vehicle can be added without creating an account", async ({ page }) => {
   await page
     .getByRole("textbox", { name: "Nickname (optional)" })
     .fill("Guest road trip");
+  await fillVehicleDetails(page);
   await page.getByRole("button", { name: "Review vehicle" }).click();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save vehicle" }).click();
@@ -142,6 +152,7 @@ test("account, add/review/switch vehicles and create/edit listing persist", asyn
   await page
     .getByRole("textbox", { name: "Nickname (optional)" })
     .fill("Road trip");
+  await fillVehicleDetails(page);
   await page.getByRole("button", { name: "Review vehicle" }).click();
   await expect(
     page.getByRole("heading", { name: "Review your vehicle" }),
@@ -155,6 +166,7 @@ test("account, add/review/switch vehicles and create/edit listing persist", asyn
   await page
     .getByRole("textbox", { name: "Nickname (optional)" })
     .fill("Second car");
+  await fillVehicleDetails(page);
   await page.getByRole("button", { name: "Review vehicle" }).click();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save vehicle" }).click();
