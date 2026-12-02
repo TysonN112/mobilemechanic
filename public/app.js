@@ -12,7 +12,7 @@ const esc = (v) =>
 const paths = {
   garage: "M3 10 12 3l9 7v10H3Z M8 20v-7h8v7",
   parts: "m12 3 9 5-9 5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5",
-  market: "M3 6h18l-2 7H5Zm3 7v7h12v-7M8 6l2-3h4l2 3",
+  market: "M5 7h14l2 14H3ZM8 8V6a4 4 0 0 1 8 0v2",
   learn: "M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3ZM12 6v15",
   car: "m4 10 2-5h12l2 5M3 10h18v8H3ZM6 18v3m12-3v3M6 13h2m8 0h2",
   arrow: "M5 12h14m-5-5 5 5-5 5",
@@ -46,6 +46,7 @@ const paths = {
     "M19 9c0 6-7 12-7 12S5 15 5 9a7 7 0 1 1 14 0ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
   clock: "M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
 };
+const partsNavIcon = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><defs><g id="nav-gear"><path d="M-1.2-4.1 1.2-4.1 1.6-3.1 2.5-2.6 3.6-2.8 4.8-.7 4-.1 4 .9 4.8 1.6 3.6 3.7 2.5 3.4 1.6 3.9 1.2 5-1.2 5-1.6 3.9-2.5 3.4-3.6 3.7-4.8 1.6-4 .9-4-.1-4.8-.7-3.6-2.8-2.5-2.6-1.6-3.1Z"/><circle cy=".4" r="1.7"/></g></defs><use href="#nav-gear" transform="translate(6 6) scale(.85)"/><use href="#nav-gear" transform="translate(17 7) scale(.85)"/><use href="#nav-gear" transform="translate(11 17) scale(.85)"/></svg>`;
 const icon = (name, cls = "") =>
   `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.parts}"/></svg>`;
 const state = {
@@ -185,9 +186,16 @@ function select(label, name, options, value = "", extra = "") {
 }
 const area = (label, name, value = "", extra = "") =>
   `<label>${label}<textarea name="${name}" ${extra}>${esc(value)}</textarea></label>`;
+function guestVehicles() {
+  try { return JSON.parse(sessionStorage.getItem("guestVehicles") || "[]"); }
+  catch { return []; }
+}
+function saveGuestVehicles() {
+  sessionStorage.setItem("guestVehicles", JSON.stringify(state.vehicles));
+}
 async function refresh() {
   state.user = await api("/me");
-  state.vehicles = state.user ? await api("/vehicles") : [];
+  state.vehicles = state.user ? await api("/vehicles") : guestVehicles();
   state.listings = await api("/listings");
 }
 function navigate(page) {
@@ -202,7 +210,7 @@ function render() {
   const name = state.user?.name || "Your account";
   const v = vehicle();
   $("#app").innerHTML =
-    `<div class="shell"><aside class="sidebar"><a class="brand" href="#garage"><span class="brand-mark">${icon("wrench")}</span><span>mobile mechanic<br><small>KNOW YOUR CAR.</small></span></a><nav class="nav" aria-label="Main navigation">${["garage", "parts", "market", "learn"].map((p) => `<button data-page="${p}" class="${state.page === p ? "active" : ""}" ${state.page === p ? 'aria-current="page"' : ""}>${icon(p)}${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</nav><div class="sidebar-bottom"><div class="sidebar-note"><span class="eyebrow">A little knowledge.<br>A lot more confidence.</span><p>Your next step starts with understanding what’s under the hood.</p></div><button class="account" data-action="account"><span class="avatar">${esc(name.slice(0, 2).toUpperCase())}</span><span class="account-name">${esc(name)}</span>${icon("chevron")}</button></div></aside><div class="content"><header class="topbar"><span class="breadcrumb">Your workspace <span class="muted"> / </span> <span style="color:#e3e8f0">${esc(state.page[0].toUpperCase() + state.page.slice(1))}</span></span><a class="mobile-brand brand" href="#garage" aria-label="Mobile Mechanic garage"><span class="brand-mark">${icon("wrench")}</span></a><div class="top-actions"><span class="sample-pill">Sample catalog</span><button class="vehicle-switch" data-action="vehicles">${icon("car")}<span>${esc(active() ? active().nickname || vehicleName(v) : "Explore the demo MDX")}</span>${icon("chevron")}</button><button class="icon-button quiet" data-action="account" aria-label="Account menu">${icon("user")}</button></div></header><main id="main">${state.page === "garage" ? garage() : state.page === "parts" ? partsPage() : state.page === "market" ? marketPage() : learnPage()}</main></div></div>`;
+    `<div class="shell"><aside class="sidebar"><a class="brand" href="#garage"><span class="brand-mark" aria-hidden="true">MM</span><strong>MOBILE MECHANIC</strong></a><nav class="nav" aria-label="Main navigation">${["garage", "parts", "market", "learn"].map((p) => `<button data-page="${p}" class="${state.page === p ? "active" : ""}" ${state.page === p ? 'aria-current="page"' : ""}>${p === "parts" ? partsNavIcon : icon(p)}${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</nav><div class="sidebar-bottom"><button class="account" data-action="account"><span class="account-name">${esc(name)}</span>${icon("chevron")}</button></div></aside><div class="content"><header class="topbar"><span class="breadcrumb">Your workspace <span class="muted"> / </span> <span style="color:#e3e8f0">${esc(state.page[0].toUpperCase() + state.page.slice(1))}</span></span><a class="mobile-brand brand" href="#garage" aria-label="Mobile Mechanic garage"><span class="brand-mark" aria-hidden="true">MM</span></a><div class="top-actions"><span class="sample-pill">Sample catalog</span><button class="vehicle-switch" data-action="vehicles">${icon("car")}<span>${esc(active() ? active().nickname || vehicleName(v) : "Explore the demo MDX")}</span>${icon("chevron")}</button><button class="icon-button quiet" data-action="account" aria-label="Account menu">${icon("user")}</button></div></header><main id="main">${state.page === "garage" ? garage() : state.page === "parts" ? partsPage() : state.page === "market" ? marketPage() : learnPage()}</main></div></div>`;
   if (state.page === "garage") {
     explorer = mountExplorer($("#model"), {
       selected: state.selected,
@@ -235,14 +243,19 @@ function garage() {
     cs = state.catalog.components.filter(
       (c) => state.category === "all" || c.category_id === state.category,
     );
-  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:11px">A closer look at your car</div><h1>Your garage.</h1><p>Understand what’s inside. Feel confident about what’s next.</p></div><div class="heading-actions"><button class="quiet" data-action="vehicles">${icon("car")}<span class="label">Manage vehicles</span></button><button class="primary" data-action="add-vehicle">${icon("plus")}<span class="label">Add vehicle</span></button></div></div><div class="garage-grid"><section class="card explorer-card" aria-label="Vehicle explorer"><div class="vehicle-title"><div class="eyebrow">${active() ? "YOUR ACTIVE VEHICLE" : "EXAMPLE VEHICLE"}</div><h2>${esc(v.make)} ${esc(v.model)}</h2><small>${esc(v.year)} <span aria-hidden="true"> · </span> ${esc(v.trim)} <span aria-hidden="true"> · </span> ${esc(v.engine)}</small></div><span class="model-label">Schematic 3D placeholder</span><div class="model" id="model"></div><div class="model-controls"><span>${icon("info")} Drag to rotate · Pinch or scroll to zoom</span><button data-action="reset-model">${icon("reset")} Reset view</button></div><div class="system-tabs" aria-label="Explore vehicle system"><button data-system="all" class="${state.category === "all" ? "selected" : ""}">All systems</button>${state.catalog.categories.map((c) => `<button data-system="${c.id}" class="${state.category === c.id ? "selected" : ""}">${c.name}</button>`).join("")}</div></section><div class="side-stack"><section class="card assist-card"><div class="card-icon">${icon("spark")}</div><h2>Something feel<br class="desktop-only"> a little off?</h2><p>Describe a sound, a warning light, or just what doesn’t feel right. We’ll help you find a starting point.</p><button class="primary" data-action="symptoms"><span>Find a symptom</span>${icon("arrow")}</button></section><section class="card vehicle-specs"><div class="mini-heading"><h3>Vehicle details</h3>${icon("car")}</div>${[
+  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:11px">A closer look at your car</div><h1>Your garage.</h1><p>Understand what’s inside. Feel confident about what’s next.</p></div><div class="heading-actions"><button class="quiet" data-action="vehicles">${icon("car")}<span class="label">Manage vehicles</span></button><button class="primary" data-action="add-vehicle">${icon("plus")}<span class="label">Add vehicle</span></button></div></div><div class="garage-grid"><section class="card explorer-card" aria-label="Vehicle explorer"><div class="vehicle-title"><div class="eyebrow">${active() ? "YOUR ACTIVE VEHICLE" : "EXAMPLE VEHICLE"}</div><h2>${esc(v.make)} ${esc(v.model)}</h2><small>${esc(v.year)} <span aria-hidden="true"> · </span> ${esc(v.trim)} <span aria-hidden="true"> · </span> ${esc(v.engine)}</small></div><span class="model-label">Schematic 3D placeholder</span><div class="model" id="model"></div><div class="model-controls"><span>${icon("info")} Drag to rotate · Pinch or scroll to zoom</span><button data-action="reset-model">${icon("reset")} Reset view</button></div><div class="system-tabs" aria-label="Explore vehicle system"><button data-system="all" class="${state.category === "all" ? "selected" : ""}">All systems</button>${state.catalog.categories.map((c) => `<button data-system="${c.id}" class="${state.category === c.id ? "selected" : ""}">${c.name}</button>`).join("")}</div></section><div class="side-stack"><section class="card vehicle-specs"><div class="mini-heading"><h3>Vehicle details</h3>${icon("car")}</div>${[
     ["Engine", v.engine],
     ["Drivetrain", v.drivetrain],
     [
-      "Mileage",
-      active()?.mileage != null
-        ? Number(active().mileage).toLocaleString() + " mi"
-        : "Not added",
+      "Oil type",
+      // Acura's 2017 MDX owner's guide specifies API-certified 0W-20 oil.
+      // https://techinfo.honda.com/rjanisis/pubs/QS/AH/BTZ51717OG/enu/BTZ51717OG.pdf
+      Number(v.year) === 2017 &&
+      v.make?.trim().toLowerCase() === "acura" &&
+      v.model?.trim().toLowerCase() === "mdx" &&
+      /3\.5\s*l/i.test(v.engine)
+        ? "SAE 0W-20 (API certified)"
+        : "Check owner's manual",
     ],
     ["Configuration", active() ? "Owner confirmed" : "Demonstration"],
   ]
@@ -252,7 +265,7 @@ function garage() {
     )
     .join(
       "",
-    )}</section></div></div><div class="section-heading"><h2>Explore your ${state.category === "all" ? "car" : state.category}.</h2><button class="text-button" data-page="parts">View all parts ${icon("arrow")}</button></div><div class="component-grid">${cs
+    )}</section><section class="card assist-card"><div class="card-icon">${icon("spark")}</div><h2>Something feel<br class="desktop-only"> a little off?</h2><p>Describe a sound, a warning light, or just what doesn’t feel right. We’ll help you find a starting point.</p><button class="primary" data-action="symptoms"><span>Find a symptom</span>${icon("arrow")}</button></section></div></div><div class="section-heading"><h2>Explore your ${state.category === "all" ? "car" : state.category}.</h2><button class="text-button" data-page="parts">View all parts ${icon("arrow")}</button></div><div class="component-grid">${cs
     .slice(0, state.category === "all" ? 4 : 12)
     .map((c) => componentCard(c))
     .join(
@@ -420,7 +433,7 @@ function accountModal() {
   );
 }
 function vehiclesModal() {
-  if (!needAuth(vehiclesModal)) return;
+
   openModal(
     "Your garage",
     `<p>Choose the vehicle you’re exploring. VINs stay in your private garage.</p>${state.vehicles.length ? state.vehicles.map((v) => `<div class="vehicle-list-item"><h3>${esc(v.nickname || vehicleName(v))} ${v.active ? '<span class="badge">Active</span>' : ""}</h3><p>${esc(vehicleName(v))} · ${esc(v.engine)} · ${esc(v.drivetrain)}</p><div class="dialog-actions" style="margin-top:12px">${!v.active ? `<button data-activate="${v.id}" class="primary">Select</button>` : ""}<button data-edit-vehicle="${v.id}">Edit</button><button data-remove-vehicle="${v.id}" class="danger">Remove</button></div></div>`).join("") : empty("Your garage is ready.", "Add your first car to make this space yours.")}<button class="primary" data-action="add-vehicle" style="margin-top:18px">${icon("plus")} Add a vehicle</button>`,
@@ -428,20 +441,21 @@ function vehiclesModal() {
 }
 let vehicleDraft = null;
 function vehicleForm(v = null) {
-  if (!needAuth(() => vehicleForm(v))) return;
+
   vehicleDraft = { ...v };
   const d = v || {
-    make: "Acura",
-    model: "MDX",
-    year: 2017,
-    trim: "Technology Package",
-    engine: "3.5L V6",
-    drivetrain: "SH-AWD",
+    make: "",
+    model: "",
+    year: "",
+    trim: "",
+    engine: "",
+    drivetrain: "",
   };
   openModal(
     v ? "Edit your vehicle" : "Add your vehicle",
-    `<div class="steps"><span class="done"></span><span></span></div><p>Enter a VIN to look up details, or fill them in manually. Only the example MDX has sample catalog content.</p><div class="notice">VIN format validation checks length and allowed characters. It does not prove vehicle identity. Confirm decoded details before saving.</div><form id="vehicle-form">${field("VIN (optional · private)", "vin", d.vin || "", "text", 'maxlength="17" minlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" autocomplete="off" placeholder="17 characters; no I, O or Q"')}<div style="display:flex;gap:8px;margin:-5px 0 20px"><button id="decode-vin" type="button">${icon("search")} Decode VIN</button><button id="scan-vin" type="button">${icon("camera")} Scan barcode</button></div><div id="vin-status" role="status" class="help-text"></div><div class="form-grid">${field("Make", "make", d.make, "text", "required")}${field("Model", "model", d.model, "text", "required")}${field("Year", "year", d.year, "number", 'required min="1981" max="2028"')}${field("Trim (confirm)", "trim", d.trim, "text", "required")}${field("Engine (confirm)", "engine", d.engine, "text", "required")}${field("Drivetrain (confirm)", "drivetrain", d.drivetrain, "text", "required")}${field("Mileage (optional)", "mileage", d.mileage ?? "", "number", 'min="0" max="2000000"')}${field("Nickname (optional)", "nickname", d.nickname || "", "text", 'maxlength="80"')}${field("Production date (optional)", "production_start", d.production_start || "", "date")}</div><div class="form-error" role="alert"></div><button type="submit" class="primary">Review vehicle ${icon("arrow")}</button></form>`,
+    `<div class="steps"><span class="done"></span><span></span></div><p>Enter a VIN to look up details, or fill them in manually. Only the example MDX has sample catalog content. ${state.user ? "" : "No account needed. Guest vehicles are saved in this browser tab until it closes."}</p><div class="notice">VIN format validation checks length and allowed characters. It does not prove vehicle identity. Confirm decoded details before saving.</div><form id="vehicle-form">${field("VIN (optional · private)", "vin", d.vin || "", "text", 'maxlength="17" minlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" autocomplete="off" placeholder="17 characters; no I, O or Q"')}<div style="display:flex;gap:8px;margin:-5px 0 20px"><button id="decode-vin" type="button">${icon("search")} Decode VIN</button><button id="scan-vin" type="button">${icon("camera")} Scan barcode</button></div><div id="vin-status" role="status" class="help-text"></div><div class="form-grid">${field("Make", "make", d.make, "text", "required")}${field("Model", "model", d.model, "text", "required")}${field("Year", "year", d.year, "number", 'required min="1981" max="2028"')}${field("Trim (confirm)", "trim", d.trim, "text", "required")}${field("Engine (confirm)", "engine", d.engine, "text", "required")}${field("Drivetrain (confirm)", "drivetrain", d.drivetrain, "text", "required")}${field("Mileage (optional)", "mileage", d.mileage ?? "", "number", 'min="0" max="2000000"')}${field("Nickname (optional)", "nickname", d.nickname || "", "text", 'maxlength="80"')}${field("Production date (optional)", "production_start", d.production_start || "", "date")}</div><div class="form-error" role="alert"></div><button type="submit" class="primary">Review vehicle ${icon("arrow")}</button></form>`,
   );
+  $('#vehicle-form input[name="vin"]').focus();
   $("#decode-vin").onclick = async () => {
     const f = $("#vehicle-form"),
       vin = f.elements.vin.value.trim().toUpperCase();
@@ -490,14 +504,20 @@ function vehicleReview() {
   $("#back-vehicle").onclick = () => vehicleForm(d);
   formHandler("#review-vehicle", async () => {
     const { id, ...body } = d;
-    state.vehicles = await api("/vehicles" + (id ? "/" + id : ""), {
-      method: id ? "PUT" : "POST",
-      body,
-    });
+    if (state.user) {
+      state.vehicles = await api("/vehicles" + (id ? "/" + id : ""), {
+        method: id ? "PUT" : "POST", body,
+      });
+    } else {
+      const saved = { ...body, year: Number(body.year), id: id || crypto.randomUUID(), active: true };
+      state.vehicles = state.vehicles.filter(v => v.id !== id).map(v => ({ ...v, active: false }));
+      state.vehicles.push(saved);
+      saveGuestVehicles();
+    }
     state.listings = await api("/listings");
     closeModal();
     render();
-    toast("Vehicle saved to your private garage.");
+    toast(state.user ? "Vehicle saved to your private garage." : "Vehicle saved in this browser tab.");
   });
 }
 async function scanVIN() {
@@ -1105,10 +1125,15 @@ document.addEventListener("click", async (e) => {
       if (state.page === "market") marketResults();
       b.setAttribute("aria-pressed", String(r.saved));
     } else if (b.dataset.activate) {
-      state.vehicles = await api(
-        "/vehicles/" + b.dataset.activate + "/active",
-        { method: "PATCH", body: {} },
-      );
+      if (state.user) {
+        state.vehicles = await api(
+          "/vehicles/" + b.dataset.activate + "/active",
+          { method: "PATCH", body: {} },
+        );
+      } else {
+        state.vehicles = state.vehicles.map(v => ({ ...v, active: v.id === b.dataset.activate }));
+        saveGuestVehicles();
+      }
       state.listings = await api("/listings");
       render();
       vehiclesModal();
@@ -1122,10 +1147,13 @@ document.addEventListener("click", async (e) => {
       );
       $("#confirm-remove").onclick = async () => {
         try {
-          state.vehicles = await api("/vehicles/" + v.id, {
-            method: "DELETE",
-            body: {},
-          });
+          if (state.user) {
+            state.vehicles = await api("/vehicles/" + v.id, { method: "DELETE", body: {} });
+          } else {
+            state.vehicles = state.vehicles.filter(item => item.id !== v.id);
+            if (state.vehicles.length && !state.vehicles.some(item => item.active)) state.vehicles[0].active = true;
+            saveGuestVehicles();
+          }
           state.listings = await api("/listings");
           render();
           vehiclesModal();
