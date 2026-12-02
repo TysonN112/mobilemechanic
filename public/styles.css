@@ -161,7 +161,7 @@ p {
   padding: 32px 22px;
   display: flex;
   flex-direction: column;
-  background: #13161b;
+  background: #000;
   z-index: 20;
 }
 .brand {
@@ -175,14 +175,23 @@ p {
   line-height: 1.15;
 }
 .brand-mark {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border: 1px solid #517caf;
-  border-radius: 11px;
+  border: 1px solid #34465d;
+  border-radius: 8px;
   color: var(--blue);
   display: grid;
   place-items: center;
-  background: #1c2a3d;
+  background: #101722;
+}
+.brand-mark .brand-monogram {
+  width: 29px;
+  height: 25px;
+  stroke-width: 3.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  transform: skewX(-8deg);
 }
 .brand small {
   font-size: 10px;
@@ -426,7 +435,7 @@ main {
   align-content: start;
 }
 .assist-card {
-  padding: 23px;
+  padding: 29px 25px;
   background: linear-gradient(140deg, #213954, #1b2635 80%);
 }
 .card-icon {
@@ -441,7 +450,7 @@ main {
   margin-bottom: 20px;
 }
 .assist-card h2 {
-  font-size: 21px;
+  font-size: 23px;
   line-height: 1.3;
   margin-bottom: 10px;
 }
@@ -1258,7 +1267,7 @@ footer {
     grid-template-columns: 1fr 1fr;
   }
   .assist-card {
-    padding: 20px;
+    padding: 25px 22px;
   }
   .assist-card .card-icon {
     display: none;

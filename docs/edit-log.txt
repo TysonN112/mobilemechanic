@@ -1,0 +1,37 @@
+Mobile Mechanic edit log
+
+2026-12-01 (America/Chicago) - Reapplied requested interface edits
+- public/app.js: Restored the custom angular blue-and-white SVG MM logo
+  in the desktop sidebar and mobile header.
+- public/app.js: Removed KNOW YOUR CAR. beneath the brand name.
+- public/app.js: Removed the promotional note beneath Learn.
+- public/app.js: Removed the bottom-left account initials circle;
+  preserved the account label and button action.
+- public/styles.css: Made the desktop sidebar black (#000).
+- public/styles.css: Restored dark MM badge styling and slanted strokes.
+- public/styles.css: Enlarged the symptom card with 29px vertical desktop
+  padding, 25px on smaller screens, and a 23px desktop heading.
+- Validation: node --check public/app.js passed.
+- The prior edit log was missing when this reapplication began; this file
+  restores the session summary and historical entries below.
+
+Earlier setup in this session
+- Added the existing Git installation to the user PATH.
+- Installed npm dependencies and Playwright Chromium components.
+- API tests: four passed. Vendor build: passed. Browser tests: not run.
+- Started the app and confirmed HTTP 200 at localhost:3000.
+- Local HEAD and GitHub main matched 9298442 when checked.
+
+Historical entries reconstructed from Git history earlier in this session
+Dates are commit timestamps in America/Chicago, not original design dates.
+- 2026-10-28 23:11:39, 9298442: Added application, UI, backend, catalog,
+  database migration, 3D assets, tooling, documentation, API and browser
+  tests. Recorded title: Add comprehensive tests for API and browser
+  functionality. Git recorded 33 files changed and 7,562 insertions.
+  Historical test outcomes are not established by the commit.
+- 2026-10-28 21:57:09, 3217151: Merge GitHub repository history.
+- 2026-10-28 21:53:47, 4a24b3e: Initial README commit (38 bytes).
+- 2026-10-28 21:52:14, 63360f5: Initial README on the other history
+  (38 bytes). No interface files recorded in either initial commit.
+
+Append future edits with date, affected files, purpose, and validation.
