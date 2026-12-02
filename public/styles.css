@@ -259,6 +259,7 @@ p {
   min-width: 0;
 }
 .topbar {
+  background: #071426;
   height: 80px;
   border-bottom: 1px solid var(--line);
   padding: 0 42px;
@@ -1719,4 +1720,45 @@ footer {
 }
 .product-bottom button {
   min-width: 44px;
+}
+
+.content.parts-page {
+  background: #fff;
+}
+.parts-page main {
+  color-scheme: light;
+  --surface: #f8fafc;
+  --surface2: #edf2f7;
+  --line: #cbd5e1;
+  --muted: #475569;
+  --white: #172033;
+  --blue: #245da8;
+  color: var(--white);
+}
+.parts-page main .page-heading p,
+.parts-page main .help-text {
+  color: var(--muted);
+}
+.parts-page main .notice {
+  background: #edf4fc;
+  border-color: #c3d7ee;
+  color: #294565;
+}
+.parts-page main .card-icon {
+  background: #e5effc;
+  border-color: #b9cde7;
+  color: #245da8;
+}
+.parts-page main button:hover {
+  background: #dce7f4;
+}
+.parts-page main input,
+.parts-page main select {
+  color: var(--white);
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+.parts-page main input::placeholder {
+  color: #59697e;
+  opacity: 1;
 }
