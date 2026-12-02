@@ -322,7 +322,7 @@ export function createApp({
     }
     res.json(vehicles(req.user.id));
   });
-  app.post("/api/vin/decode", auth, async (req, res) => {
+  app.post("/api/vin/decode", async (req, res) => {
     const vin = z
       .string()
       .trim()
