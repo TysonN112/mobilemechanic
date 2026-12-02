@@ -1768,3 +1768,78 @@ footer {
   color: #59697e;
   opacity: 1;
 }
+
+/* Locally hosted, illustrative 3D parts in the marketplace. */
+.product-art .listing-model-image {
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.product-art:has(.listing-model-image) {
+  height: 210px;
+  padding: 12px;
+  background: radial-gradient(ellipse at 50% 65%, #30425b, #172230 75%);
+}
+.model-preview-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  border: 1px solid #5a7494;
+  background: #101d2ee8;
+  color: #d8e9ff;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 10px;
+}
+.market-model {
+  border: 1px solid #3a4c65;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 60%, #30425b, #172230 75%);
+}
+.market-model-stage {
+  position: relative;
+  width: 100%;
+  height: 290px;
+}
+.market-model-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.market-model-stage canvas:active { cursor: grabbing; }
+.market-model-stage .model-poster {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.market-model-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: #0e1928;
+}
+.market-model-toolbar [role="status"] {
+  color: #bdcde1;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.market-model-toolbar > div { display: flex; gap: 6px; }
+.market-model-toolbar button { padding: 8px 12px; }
+.model-reference { font-size: 12px; color: #c2d0e1; margin: 10px 0 5px; }
+.model-credit { font-size: 11px; color: var(--muted); margin: 0; }
+.model-credit a { text-decoration: underline; }
+@media (max-width: 600px) {
+  .market-model-stage { height: 240px; }
+  .product-art:has(.listing-model-image) { height: 190px; }
+}

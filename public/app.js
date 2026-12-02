@@ -1,4 +1,5 @@
 import { mountExplorer } from "./explorer.js";
+import { modelForListing, mountMarketModel } from "./market-models.js";
 const $ = (s, p = document) => p.querySelector(s),
   $$ = (s, p = document) => [...p.querySelectorAll(s)];
 const esc = (v) =>
@@ -314,7 +315,12 @@ function partsResults() {
         "Try “battery,” “brakes,” “noise,” or a sample part number.",
       );
 }
+function marketModelMarkup(model) {
+  return `<div class="market-model" data-model-state="loading"><div class="market-model-stage"><img class="model-poster" src="/models/parts/${model.file}.png" alt="${esc(model.label)} 3D reference"></div><div class="market-model-toolbar"><span role="status">Loading 3D preview...</span><div><button type="button" data-model-zoom-out aria-label="Zoom out" disabled>&minus;</button><button type="button" data-model-zoom-in aria-label="Zoom in" disabled>+</button><button type="button" data-model-reset disabled>Reset view</button></div></div></div><p class="model-reference">Generic 3D reference - appearance and fitment may differ.</p><p class="model-credit">Model: <a href="${model.source}" target="_blank" rel="noopener">${esc(model.author)}</a> &middot; <a href="${model.licenseURL}" target="_blank" rel="noopener">${model.license}</a>${model.file === "brake-pads" ? " - Converted for web by CodePawl" : ""}</p>`;
+}
 function productArt(l) {
+  const model = modelForListing(l);
+  if (model) return `<img class="listing-model-image" src="/models/parts/${model.file}.png" alt="Generic ${esc(model.label.toLowerCase())} 3D reference" loading="lazy"><span class="model-preview-badge">3D - Rotate &amp; zoom</span>`;
   if (l.photos?.length)
     return `<img class="listing-photo" src="/api/photos/${l.photos[0].id}" alt="${esc(l.title)}" loading="lazy">`;
   const type = l.category_id;
@@ -324,7 +330,7 @@ function listingCard(l) {
   return `<article class="card"><button class="product-art" style="width:100%;border:0;border-radius:0" data-listing="${l.id}" aria-label="View ${esc(l.title)}">${productArt(l)}${l.sample ? sampleLabel : ""}</button><div class="product-body"><small>${esc(l.condition)} · ${esc(l.manufacturer)}</small><h2><a href="#market" data-listing="${l.id}">${esc(l.title)}</a></h2><p>${esc(l.location)}</p>${fitBadge(l.fitment)}<div class="product-bottom"><span class="price">${money(l.price)}</span><button class="icon-button quiet" data-save="${l.id}" aria-label="${l.saved ? "Unsave" : "Save"} ${esc(l.title)}" aria-pressed="${!!l.saved}" style="color:${l.saved ? "#86baff" : "inherit"}">${icon("heart")}</button></div></div></article>`;
 }
 function marketPage() {
-  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:10px">The right part. A clearer choice.</div><h1>Parts with a purpose.</h1><p>Explore listings. Check the details. Confirm the fit.</p></div><button class="primary" data-action="new-listing">${icon("plus")}<span class="label">Sell a part</span></button></div><div class="searchbar">${icon("search")}<input id="market-search" aria-label="Search marketplace" placeholder="Search parts, manufacturers, or part numbers…" value="${esc(state.marketQ)}"></div><div class="filters"><select id="market-category" aria-label="Marketplace category"><option value="">All categories</option>${state.catalog.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join("")}</select><select id="market-condition" aria-label="Condition"><option value="">Any condition</option><option>New</option><option>Used</option><option>Remanufactured</option></select><input id="market-price" type="number" min="0" placeholder="Max price ($)" aria-label="Maximum price"><input id="market-location" placeholder="City or location" aria-label="Seller location"><select id="market-rating" aria-label="Seller rating"><option value="">Any seller rating</option><option value="4">4+ stars</option><option value="3">3+ stars</option></select><select id="market-fit" aria-label="Vehicle compatibility"><option value="">All fitment states</option><option value="confirmed">Confirmed fit only</option><option value="needs verification">Needs verification</option><option value="not compatible">Not compatible</option></select><label><input id="market-saved" type="checkbox"> Saved listings only</label></div><div class="list-toolbar"><span id="listing-count"></span><span>Payments not connected · inquiry only</span></div><div class="market-grid" id="market-results"></div><p class="footer-note">${icon("info")} Sample products and seller claims are not manufacturer fitment data. Confirm the exact year, trim, engine, drivetrain and production date before buying.</p>`;
+  return `<div class="page-heading"><div><h1>Parts with a purpose.</h1><p>Explore listings. Check the details. Confirm the fit.</p></div><button class="primary" data-action="new-listing">${icon("plus")}<span class="label">Sell a part</span></button></div><div class="searchbar">${icon("search")}<input id="market-search" aria-label="Search marketplace" placeholder="Search parts, manufacturers, or part numbers…" value="${esc(state.marketQ)}"></div><div class="filters"><select id="market-category" aria-label="Marketplace category"><option value="">All categories</option>${state.catalog.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join("")}</select><select id="market-condition" aria-label="Condition"><option value="">Any condition</option><option>New</option><option>Used</option><option>Remanufactured</option></select><input id="market-price" type="number" min="0" placeholder="Max price ($)" aria-label="Maximum price"><input id="market-location" placeholder="City or location" aria-label="Seller location"><select id="market-rating" aria-label="Seller rating"><option value="">Any seller rating</option><option value="4">4+ stars</option><option value="3">3+ stars</option></select><select id="market-fit" aria-label="Vehicle compatibility"><option value="">All fitment states</option><option value="confirmed">Confirmed fit only</option><option value="needs verification">Needs verification</option><option value="not compatible">Not compatible</option></select><label><input id="market-saved" type="checkbox"> Saved listings only</label></div><div class="list-toolbar"><span id="listing-count"></span><span>Payments not connected · inquiry only</span></div><div class="market-grid" id="market-results"></div><p class="footer-note">${icon("info")} Sample products and seller claims are not manufacturer fitment data. Confirm the exact year, trim, engine, drivetrain and production date before buying.</p>`;
 }
 async function marketResults() {
   let list = state.listings.filter((l) => {
@@ -789,9 +795,10 @@ async function listingModal(id) {
   );
   try {
     const l = await api("/listings/" + id);
+    const model = modelForListing(l);
     openModal(
       l.title,
-      `<div class="detail-grid"><div><div class="product-art">${productArt(l)}${l.sample ? sampleLabel : ""}</div>${l.photos.length ? `<div class="photo-strip">${l.photos.map((p) => `<a href="/api/photos/${p.id}" target="_blank"><img src="/api/photos/${p.id}" alt="${esc(l.title)} photo" loading="lazy"></a>`).join("")}</div>` : ""}<p class="help-text" style="margin-top:13px">${l.photos.length ? "Seller-uploaded photos" : "Illustration only · no product photo uploaded"}</p></div><div><span class="price">${money(l.price)}</span><p>${esc(l.condition)} · ${l.quantity} available</p>${fitBadge(l.fitment)}<p class="help-text">${esc(l.fitment.basis)}</p><div class="notice"><strong>Seller’s compatibility statement</strong><br>${esc(l.compatibility_basis)}<br>This is separate from verified fitment data.</div></div></div><h3>About this part</h3><p>${esc(l.description)}</p><dl class="detail-facts">${[
+      `<div class="detail-grid"><div>${model ? marketModelMarkup(model) : `<div class="product-art">${productArt(l)}${l.sample ? sampleLabel : ""}</div>`}${l.photos.length ? `<div class="photo-strip">${l.photos.map((p) => `<a href="/api/photos/${p.id}" target="_blank"><img src="/api/photos/${p.id}" alt="${esc(l.title)} photo" loading="lazy"></a>`).join("")}</div>` : ""}<p class="help-text" style="margin-top:13px">${model ? "3D reference only - not a photo of the item for sale" : l.photos.length ? "Seller-uploaded photos" : "Illustration only - no product photo uploaded"}</p></div><div><span class="price">${money(l.price)}</span><p>${esc(l.condition)} · ${l.quantity} available</p>${fitBadge(l.fitment)}<p class="help-text">${esc(l.fitment.basis)}</p><div class="notice"><strong>Seller’s compatibility statement</strong><br>${esc(l.compatibility_basis)}<br>This is separate from verified fitment data.</div></div></div><h3>About this part</h3><p>${esc(l.description)}</p><dl class="detail-facts">${[
         ["Manufacturer", l.manufacturer],
         ["Part number", l.part_number],
         ["Known defects", l.defects],
@@ -805,6 +812,10 @@ async function listingModal(id) {
         )}</dl><button class="quiet" data-seller="${l.seller_id}">${icon("user")} ${esc(l.seller_name)} ${icon("chevron")}</button>${l.sample ? '<div class="notice warning">Sample listing: not available to purchase. No payment or seller message will be sent for this item.</div>' : '<div class="notice">Payments are not connected. Contact the seller to ask about availability and fitment. This app cannot place or complete an order.</div>'}<div class="dialog-actions"><button data-save="${l.id}">${icon("heart")} ${l.saved ? "Unsave" : "Save"} listing</button>${l.seller_id === state.user?.id ? `<button class="primary" data-edit-listing="${l.id}">Edit your listing</button>` : `<button class="primary" id="inquire">${icon("message")} Ask seller a question</button>`}<button id="report-listing" class="quiet">Report listing</button></div>`,
       { wide: true },
     );
+    if (model) {
+      const viewer = mountMarketModel($(".market-model"), model);
+      modalCleanup = () => viewer.destroy();
+    }
     if ($("#inquire"))
       $("#inquire").onclick = () => {
         if (l.sample) {
