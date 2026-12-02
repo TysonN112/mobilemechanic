@@ -63,6 +63,29 @@ test("mobile garage, parts search, symptom guide and honest sample marketplace",
   );
 });
 
+test("a vehicle can be added without creating an account", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Explore the demo MDX" })
+    .click();
+  await page.getByRole("button", { name: "Add a vehicle" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Add your vehicle" }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Email", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Password", { exact: false })).toHaveCount(0);
+  await page
+    .getByRole("textbox", { name: "Nickname (optional)" })
+    .fill("Guest road trip");
+  await page.getByRole("button", { name: "Review vehicle" }).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Save vehicle" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Guest road trip" }),
+  ).toBeVisible();
+});
+
 test("the component library remains usable without WebGL", async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;

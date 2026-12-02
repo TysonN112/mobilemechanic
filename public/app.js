@@ -60,6 +60,17 @@ const state = {
   marketFilters: {},
   selected: null,
 };
+const guestVehicleKey = "mobilemechanic.guest-vehicles";
+const loadGuestVehicles = () => {
+  try {
+    const vehicles = JSON.parse(localStorage.getItem(guestVehicleKey) || "[]");
+    return Array.isArray(vehicles) ? vehicles : [];
+  } catch {
+    return [];
+  }
+};
+const saveGuestVehicles = (vehicles) =>
+  localStorage.setItem(guestVehicleKey, JSON.stringify(vehicles));
 let explorer = null,
   modalCleanup = null,
   previousFocus = null;
@@ -187,7 +198,10 @@ const area = (label, name, value = "", extra = "") =>
   `<label>${label}<textarea name="${name}" ${extra}>${esc(value)}</textarea></label>`;
 async function refresh() {
   state.user = await api("/me");
-  state.vehicles = state.user ? await api("/vehicles") : [];
+  const guestVehicles = loadGuestVehicles();
+  state.vehicles = state.user
+    ? [...(await api("/vehicles")), ...guestVehicles]
+    : guestVehicles;
   state.listings = await api("/listings");
 }
 function navigate(page) {
@@ -420,7 +434,6 @@ function accountModal() {
   );
 }
 function vehiclesModal() {
-  if (!needAuth(vehiclesModal)) return;
   openModal(
     "Your garage",
     `<p>Choose the vehicle you’re exploring. VINs stay in your private garage.</p>${state.vehicles.length ? state.vehicles.map((v) => `<div class="vehicle-list-item"><h3>${esc(v.nickname || vehicleName(v))} ${v.active ? '<span class="badge">Active</span>' : ""}</h3><p>${esc(vehicleName(v))} · ${esc(v.engine)} · ${esc(v.drivetrain)}</p><div class="dialog-actions" style="margin-top:12px">${!v.active ? `<button data-activate="${v.id}" class="primary">Select</button>` : ""}<button data-edit-vehicle="${v.id}">Edit</button><button data-remove-vehicle="${v.id}" class="danger">Remove</button></div></div>`).join("") : empty("Your garage is ready.", "Add your first car to make this space yours.")}<button class="primary" data-action="add-vehicle" style="margin-top:18px">${icon("plus")} Add a vehicle</button>`,
@@ -428,7 +441,6 @@ function vehiclesModal() {
 }
 let vehicleDraft = null;
 function vehicleForm(v = null) {
-  if (!needAuth(() => vehicleForm(v))) return;
   vehicleDraft = { ...v };
   const d = v || {
     make: "Acura",
@@ -490,14 +502,49 @@ function vehicleReview() {
   $("#back-vehicle").onclick = () => vehicleForm(d);
   formHandler("#review-vehicle", async () => {
     const { id, ...body } = d;
-    state.vehicles = await api("/vehicles" + (id ? "/" + id : ""), {
-      method: id ? "PUT" : "POST",
-      body,
-    });
+    if (!state.user) {
+      const guestVehicles = loadGuestVehicles();
+      const saved = id
+        ? guestVehicles.map((vehicle) =>
+            vehicle.id === id
+              ? { ...vehicle, ...body, id, configuration_id: id }
+              : vehicle,
+          )
+        : [
+            ...guestVehicles.map((vehicle) => ({ ...vehicle, active: false })),
+            {
+              ...body,
+              id: `guest:${crypto.randomUUID()}`,
+              configuration_id: null,
+              active: true,
+            },
+          ];
+      if (!id) {
+        saved[saved.length - 1].configuration_id =
+          saved[saved.length - 1].id;
+      }
+      saveGuestVehicles(saved);
+      state.vehicles = saved;
+    } else if (id?.startsWith("guest:")) {
+      const guestVehicles = loadGuestVehicles();
+      const saved = guestVehicles.map((vehicle) =>
+        vehicle.id === id
+          ? { ...vehicle, ...body, id, configuration_id: id }
+          : vehicle,
+      );
+      saveGuestVehicles(saved);
+      state.vehicles = [...(await api("/vehicles")), ...saved];
+    } else {
+      state.vehicles = await api("/vehicles" + (id ? "/" + id : ""), {
+        method: id ? "PUT" : "POST",
+        body,
+      });
+      state.vehicles = [...state.vehicles, ...loadGuestVehicles()];
+    }
     state.listings = await api("/listings");
     closeModal();
     render();
-    toast("Vehicle saved to your private garage.");
+    toast("Vehicle saved to your garage.");
   });
 }
 async function scanVIN() {
@@ -1105,10 +1152,34 @@ document.addEventListener("click", async (e) => {
       if (state.page === "market") marketResults();
       b.setAttribute("aria-pressed", String(r.saved));
     } else if (b.dataset.activate) {
-      state.vehicles = await api(
-        "/vehicles/" + b.dataset.activate + "/active",
-        { method: "PATCH", body: {} },
-      );
+      if (b.dataset.activate.startsWith("guest:")) {
+        const guestVehicles = loadGuestVehicles().map((vehicle) => ({
+          ...vehicle,
+          active: vehicle.id === b.dataset.activate,
+        }));
+        saveGuestVehicles(guestVehicles);
+        const serverVehicles = state.user
+          ? (await api("/vehicles")).map((vehicle) => ({
+              ...vehicle,
+              active: false,
+            }))
+          : [];
+        state.vehicles = state.user
+          ? [...serverVehicles, ...guestVehicles]
+          : guestVehicles;
+      } else {
+        state.vehicles = await api(
+          "/vehicles/" + b.dataset.activate + "/active",
+          { method: "PATCH", body: {} },
+        );
+        state.vehicles = [
+          ...state.vehicles,
+          ...loadGuestVehicles().map((vehicle) => ({
+            ...vehicle,
+            active: false,
+          })),
+        ];
+      }
       state.listings = await api("/listings");
       render();
       vehiclesModal();
@@ -1122,10 +1193,27 @@ document.addEventListener("click", async (e) => {
       );
       $("#confirm-remove").onclick = async () => {
         try {
-          state.vehicles = await api("/vehicles/" + v.id, {
-            method: "DELETE",
-            body: {},
-          });
+          if (v.id.startsWith("guest:")) {
+            const guestVehicles = loadGuestVehicles().filter(
+              (vehicle) => vehicle.id !== v.id,
+            );
+            if (
+              v.active &&
+              guestVehicles.length &&
+              !guestVehicles.some((vehicle) => vehicle.active)
+            )
+              guestVehicles[0].active = true;
+            saveGuestVehicles(guestVehicles);
+            state.vehicles = state.user
+              ? [...(await api("/vehicles")), ...guestVehicles]
+              : guestVehicles;
+          } else {
+            state.vehicles = await api("/vehicles/" + v.id, {
+              method: "DELETE",
+              body: {},
+            });
+            state.vehicles = [...state.vehicles, ...loadGuestVehicles()];
+          }
           state.listings = await api("/listings");
           render();
           vehiclesModal();
