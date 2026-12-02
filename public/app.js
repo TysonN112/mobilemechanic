@@ -61,6 +61,17 @@ const state = {
   marketFilters: {},
   selected: null,
 };
+const guestVehicleKey = "mobilemechanic.guest-vehicles";
+const loadGuestVehicles = () => {
+  try {
+    const vehicles = JSON.parse(sessionStorage.getItem(guestVehicleKey) || "[]");
+    return Array.isArray(vehicles) ? vehicles : [];
+  } catch {
+    return [];
+  }
+};
+const saveGuestVehicles = (vehicles) =>
+  sessionStorage.setItem(guestVehicleKey, JSON.stringify(vehicles));
 let explorer = null,
   modalCleanup = null,
   previousFocus = null;
@@ -186,16 +197,12 @@ function select(label, name, options, value = "", extra = "") {
 }
 const area = (label, name, value = "", extra = "") =>
   `<label>${label}<textarea name="${name}" ${extra}>${esc(value)}</textarea></label>`;
-function guestVehicles() {
-  try { return JSON.parse(sessionStorage.getItem("guestVehicles") || "[]"); }
-  catch { return []; }
-}
-function saveGuestVehicles() {
-  sessionStorage.setItem("guestVehicles", JSON.stringify(state.vehicles));
-}
 async function refresh() {
   state.user = await api("/me");
-  state.vehicles = state.user ? await api("/vehicles") : guestVehicles();
+  const guestVehicles = loadGuestVehicles();
+  state.vehicles = state.user
+    ? [...(await api("/vehicles")), ...guestVehicles]
+    : guestVehicles;
   state.listings = await api("/listings");
 }
 function navigate(page) {
@@ -210,7 +217,7 @@ function render() {
   const name = state.user?.name || "Your account";
   const v = vehicle();
   $("#app").innerHTML =
-    `<div class="shell"><aside class="sidebar"><a class="brand" href="#garage"><span class="brand-mark" aria-hidden="true">MM</span><strong>MOBILE MECHANIC</strong></a><nav class="nav" aria-label="Main navigation">${["garage", "parts", "market", "learn"].map((p) => `<button data-page="${p}" class="${state.page === p ? "active" : ""}" ${state.page === p ? 'aria-current="page"' : ""}>${p === "parts" ? partsNavIcon : icon(p)}${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</nav><div class="sidebar-bottom"><button class="account" data-action="account"><span class="account-name">${esc(name)}</span>${icon("chevron")}</button></div></aside><div class="content"><header class="topbar"><span class="breadcrumb">Your workspace <span class="muted"> / </span> <span style="color:#e3e8f0">${esc(state.page[0].toUpperCase() + state.page.slice(1))}</span></span><a class="mobile-brand brand" href="#garage" aria-label="Mobile Mechanic garage"><span class="brand-mark" aria-hidden="true">MM</span></a><div class="top-actions"><span class="sample-pill">Sample catalog</span><button class="vehicle-switch" data-action="vehicles">${icon("car")}<span>${esc(active() ? active().nickname || vehicleName(v) : "Explore the demo MDX")}</span>${icon("chevron")}</button><button class="icon-button quiet" data-action="account" aria-label="Account menu">${icon("user")}</button></div></header><main id="main">${state.page === "garage" ? garage() : state.page === "parts" ? partsPage() : state.page === "market" ? marketPage() : learnPage()}</main></div></div>`;
+    `<div class="shell"><aside class="sidebar"><a class="brand" href="#garage"><span class="brand-mark" aria-hidden="true">MM</span><strong>MOBILE MECHANIC</strong></a><nav class="nav" aria-label="Main navigation">${["garage", "parts", "market", "learn"].map((p) => `<button data-page="${p}" class="${state.page === p ? "active" : ""}" ${state.page === p ? 'aria-current="page"' : ""}>${p === "parts" ? partsNavIcon : icon(p)}${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</nav><div class="sidebar-bottom"><button class="account" data-action="account"><span class="account-name">${esc(name)}</span>${icon("chevron")}</button></div></aside><div class="content${state.page === "parts" ? " parts-page" : ""}"><header class="topbar"><span class="breadcrumb">Your workspace <span class="muted"> / </span> <span style="color:#e3e8f0">${esc(state.page[0].toUpperCase() + state.page.slice(1))}</span></span><a class="mobile-brand brand" href="#garage" aria-label="Mobile Mechanic garage"><span class="brand-mark" aria-hidden="true">MM</span></a><div class="top-actions"><span class="sample-pill">Sample catalog</span><button class="vehicle-switch" data-action="vehicles">${icon("car")}<span>${esc(active() ? active().nickname || vehicleName(v) : "Explore the demo MDX")}</span>${icon("chevron")}</button><button class="icon-button quiet" data-action="account" aria-label="Account menu">${icon("user")}</button></div></header><main id="main">${state.page === "garage" ? garage() : state.page === "parts" ? partsPage() : state.page === "market" ? marketPage() : learnPage()}</main></div></div>`;
   if (state.page === "garage") {
     explorer = mountExplorer($("#model"), {
       selected: state.selected,
@@ -433,7 +440,6 @@ function accountModal() {
   );
 }
 function vehiclesModal() {
-
   openModal(
     "Your garage",
     `<p>Choose the vehicle you’re exploring. VINs stay in your private garage.</p>${state.vehicles.length ? state.vehicles.map((v) => `<div class="vehicle-list-item"><h3>${esc(v.nickname || vehicleName(v))} ${v.active ? '<span class="badge">Active</span>' : ""}</h3><p>${esc(vehicleName(v))} · ${esc(v.engine)} · ${esc(v.drivetrain)}</p><div class="dialog-actions" style="margin-top:12px">${!v.active ? `<button data-activate="${v.id}" class="primary">Select</button>` : ""}<button data-edit-vehicle="${v.id}">Edit</button><button data-remove-vehicle="${v.id}" class="danger">Remove</button></div></div>`).join("") : empty("Your garage is ready.", "Add your first car to make this space yours.")}<button class="primary" data-action="add-vehicle" style="margin-top:18px">${icon("plus")} Add a vehicle</button>`,
@@ -441,7 +447,6 @@ function vehiclesModal() {
 }
 let vehicleDraft = null;
 function vehicleForm(v = null) {
-
   vehicleDraft = { ...v };
   const d = v || {
     make: "",
@@ -504,15 +509,44 @@ function vehicleReview() {
   $("#back-vehicle").onclick = () => vehicleForm(d);
   formHandler("#review-vehicle", async () => {
     const { id, ...body } = d;
-    if (state.user) {
-      state.vehicles = await api("/vehicles" + (id ? "/" + id : ""), {
-        method: id ? "PUT" : "POST", body,
-      });
+    if (!state.user) {
+      const guestVehicles = loadGuestVehicles();
+      const saved = id
+        ? guestVehicles.map((vehicle) =>
+            vehicle.id === id
+              ? { ...vehicle, ...body, id, configuration_id: id }
+              : vehicle,
+          )
+        : [
+            ...guestVehicles.map((vehicle) => ({ ...vehicle, active: false })),
+            {
+              ...body,
+              id: `guest:${crypto.randomUUID()}`,
+              configuration_id: null,
+              active: true,
+            },
+          ];
+      if (!id) {
+        saved[saved.length - 1].configuration_id =
+          saved[saved.length - 1].id;
+      }
+      saveGuestVehicles(saved);
+      state.vehicles = saved;
+    } else if (id?.startsWith("guest:")) {
+      const guestVehicles = loadGuestVehicles();
+      const saved = guestVehicles.map((vehicle) =>
+        vehicle.id === id
+          ? { ...vehicle, ...body, id, configuration_id: id }
+          : vehicle,
+      );
+      saveGuestVehicles(saved);
+      state.vehicles = [...(await api("/vehicles")), ...saved];
     } else {
-      const saved = { ...body, year: Number(body.year), id: id || crypto.randomUUID(), active: true };
-      state.vehicles = state.vehicles.filter(v => v.id !== id).map(v => ({ ...v, active: false }));
-      state.vehicles.push(saved);
-      saveGuestVehicles();
+      state.vehicles = await api("/vehicles" + (id ? "/" + id : ""), {
+        method: id ? "PUT" : "POST",
+        body,
+      });
+      state.vehicles = [...state.vehicles, ...loadGuestVehicles()];
     }
     state.listings = await api("/listings");
     closeModal();
@@ -1125,14 +1159,33 @@ document.addEventListener("click", async (e) => {
       if (state.page === "market") marketResults();
       b.setAttribute("aria-pressed", String(r.saved));
     } else if (b.dataset.activate) {
-      if (state.user) {
+      if (b.dataset.activate.startsWith("guest:")) {
+        const guestVehicles = loadGuestVehicles().map((vehicle) => ({
+          ...vehicle,
+          active: vehicle.id === b.dataset.activate,
+        }));
+        saveGuestVehicles(guestVehicles);
+        const serverVehicles = state.user
+          ? (await api("/vehicles")).map((vehicle) => ({
+              ...vehicle,
+              active: false,
+            }))
+          : [];
+        state.vehicles = state.user
+          ? [...serverVehicles, ...guestVehicles]
+          : guestVehicles;
+      } else {
         state.vehicles = await api(
           "/vehicles/" + b.dataset.activate + "/active",
           { method: "PATCH", body: {} },
         );
-      } else {
-        state.vehicles = state.vehicles.map(v => ({ ...v, active: v.id === b.dataset.activate }));
-        saveGuestVehicles();
+        state.vehicles = [
+          ...state.vehicles,
+          ...loadGuestVehicles().map((vehicle) => ({
+            ...vehicle,
+            active: false,
+          })),
+        ];
       }
       state.listings = await api("/listings");
       render();
@@ -1147,12 +1200,26 @@ document.addEventListener("click", async (e) => {
       );
       $("#confirm-remove").onclick = async () => {
         try {
-          if (state.user) {
-            state.vehicles = await api("/vehicles/" + v.id, { method: "DELETE", body: {} });
+          if (v.id.startsWith("guest:")) {
+            const guestVehicles = loadGuestVehicles().filter(
+              (vehicle) => vehicle.id !== v.id,
+            );
+            if (
+              v.active &&
+              guestVehicles.length &&
+              !guestVehicles.some((vehicle) => vehicle.active)
+            )
+              guestVehicles[0].active = true;
+            saveGuestVehicles(guestVehicles);
+            state.vehicles = state.user
+              ? [...(await api("/vehicles")), ...guestVehicles]
+              : guestVehicles;
           } else {
-            state.vehicles = state.vehicles.filter(item => item.id !== v.id);
-            if (state.vehicles.length && !state.vehicles.some(item => item.active)) state.vehicles[0].active = true;
-            saveGuestVehicles();
+            state.vehicles = await api("/vehicles/" + v.id, {
+              method: "DELETE",
+              body: {},
+            });
+            state.vehicles = [...state.vehicles, ...loadGuestVehicles()];
           }
           state.listings = await api("/listings");
           render();
