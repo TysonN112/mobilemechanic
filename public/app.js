@@ -26,16 +26,17 @@ const paths = {
     "m14 6-8 8a3 3 0 1 0 4 4l8-8a6 6 0 0 0 3-7l-4 4-4-4 4-4a6 6 0 0 0-3 7",
   spark: "m12 2 2 7 7 3-7 3-2 7-2-7-7-3 7-3Z",
   shield: "m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6ZM8 12l3 3 5-6",
-  battery: "M3 6h18v14H3ZM7 3v3m10-3v3M6 13h4m-2-2v4m6-2h4",
+  battery: "M4 6h16l1 2v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8Z M3 9h18 M5 6V3h4v3m6 0V3h4v3 M6 14h4m-2-2v4m6-2h4 M7 18h10",
+  alternator: "M5 6h10l3 3v8l-3 3H5l-3-3V9Z M5 6V3h4v3m2 14v2h4v-2 M6 9v7m3-8v9m3-9v9 M15 10v6 M18 10h2m-2 6h2 M23 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M20 12v2",
   brakes:
-    "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
-  engine: "M3 9h3l3-4h8v4h4v10H6l-3-3ZM10 2h6M1 10v6m9-6 4 3-4 3",
+    "M18 5.3a9 9 0 1 0 0 13.4 M16 7a6.5 6.5 0 1 0 0 10 M13.5 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z M11 7v.3m-5 4.7h.3m4.7 4.7v.3m-3.5-8.5.2.2m-.2 6.8.2-.2 M18 5h3v14h-3l-2-3V8Z M18.5 8v8 M15 9h1m-1 6h1",
+  engine: "M6 6h11l2 3v9H6l-3-3V9h3Z M7 3h9v3H7Z M10 1.5h3 M20 10h2v6h-3 M1 10v5m0-2.5h2 M8 9h7l1 2v4H8Z M10 9v6m3-6v6 M7 18v2h3v-2m5 0v2h3v-2 M16 6l2-2h3",
   cooling: "M4 4h16v16H4ZM8 4v16m4-16v16m4-16v16M1 8h3m16 8h3",
   electrical: "m13 2-9 12h7l-1 8 10-13h-7Z",
   suspension: "m8 3 8 3-8 3 8 3-8 3 8 3-8 3M12 1v3m0 16v3",
-  exterior: "M3 11 6 5h12l3 6v8H3ZM7 15h2m6 0h2M5 11h14",
+  exterior: "M14 5h2a7 7 0 0 1 0 14h-2Z M14 8h2a4 4 0 0 1 0 8h-2 M3 5l7 2M2 9l8 1M2 13h8M3 17l7-1M5 21l5-3",
   interior: "M7 3h7v8l5 3v6H5V9h2ZM5 14h9",
-  drivetrain: "M3 9h6v6H3Zm12 0h6v6h-6ZM9 12h6M6 5v4m12 6v4",
+  drivetrain: "M2 6h4l3 2h8l2 3v5l-2 2H9l-3 2H2Z M5 6v14 M9 8v10 M19 12h3v3h-3 M13 10v1m0 4v1m-3-3h1m4 0h1 M15 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z M2 10H1m1 6H1 M10 18v2h6v-2",
   reset: "M3 10a9 9 0 1 1 2 8M3 4v6h6",
   heart: "M20 5c-3-3-6 0-8 2-2-2-5-5-8-2-5 5 2 11 8 15 6-4 13-10 8-15Z",
   camera: "M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
@@ -218,7 +219,9 @@ function render() {
   const name = state.user?.name || "Your account";
   const v = vehicle();
   $("#app").innerHTML =
-    `<div class="shell"><aside class="sidebar"><a class="brand" href="#garage"><span class="brand-mark" aria-hidden="true">MM</span><strong>MOBILE MECHANIC</strong></a><nav class="nav" aria-label="Main navigation">${["garage", "parts", "market", "learn"].map((p) => `<button data-page="${p}" class="${state.page === p ? "active" : ""}" ${state.page === p ? 'aria-current="page"' : ""}>${p === "parts" ? partsNavIcon : icon(p)}${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</nav><div class="sidebar-bottom"><button class="account" data-action="account"><span class="account-name">${esc(name)}</span>${icon("chevron")}</button></div></aside><div class="content${state.page === "parts" ? " parts-page" : ""}"><header class="topbar"><span class="breadcrumb">Your workspace <span class="muted"> / </span> <span style="color:#e3e8f0">${esc(state.page[0].toUpperCase() + state.page.slice(1))}</span></span><a class="mobile-brand brand" href="#garage" aria-label="Mobile Mechanic garage"><span class="brand-mark" aria-hidden="true">MM</span></a><div class="top-actions"><span class="sample-pill">Sample catalog</span><button class="vehicle-switch" data-action="vehicles">${icon("car")}<span>${esc(active() ? active().nickname || vehicleName(v) : "Explore the demo MDX")}</span>${icon("chevron")}</button><button class="icon-button quiet" data-action="account" aria-label="Account menu">${icon("user")}</button></div></header><main id="main">${state.page === "garage" ? garage() : state.page === "parts" ? partsPage() : state.page === "market" ? marketPage() : learnPage()}</main></div></div>`;
+    `<div class="shell"><aside class="sidebar"><a class="brand" href="#garage"><span class="brand-mark" aria-hidden="true"><img src="/brand-mark.svg" alt="" width="36" height="36"></span><strong>MOBILE MECHANIC</strong></a><nav class="nav" aria-label="Main navigation">${["garage", "parts", "market", "learn"].map((p) => `<button data-page="${p}" class="${state.page === p ? "active" : ""}" ${state.page === p ? 'aria-current="page"' : ""}>${p === "parts" ? partsNavIcon : icon(p)}${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</nav><div class="sidebar-bottom"><button class="account" data-action="account"><span class="account-name">${esc(name)}</span>${icon("chevron")}</button></div></aside><div class="content${state.page === "parts" ? " parts-page" : ""}"><header class="topbar"><span class="breadcrumb">Your workspace <span class="muted"> / </span> <span style="color:#e3e8f0">${esc(state.page[0].toUpperCase() + state.page.slice(1))}</span></span><a class="mobile-brand brand" href="#garage" aria-label="Mobile Mechanic garage"><span class="brand-mark" aria-hidden="true"><img src="/brand-mark.svg" alt="" width="36" height="36"></span></a><div class="top-actions"><span class="sample-pill">Sample catalog</span><button class="vehicle-switch" data-action="vehicles">${icon("car")}<span>${esc(active() ? active().nickname || vehicleName(v) : "Explore the demo MDX")}</span>${icon("chevron")}</button><button class="icon-button quiet" data-action="account" aria-label="Account menu">${icon("user")}</button></div></header><main id="main">${state.page === "garage" ? garage() : state.page === "parts" ? partsPage() : state.page === "market" ? marketPage() : learnPage()}</main></div></div>`;
+  $(".content").classList.toggle("learn-page", state.page === "learn");
+  $(".content").classList.toggle("market-page", state.page === "market");
   if (state.page === "garage") {
     explorer = mountExplorer($("#model"), {
       selected: state.selected,
@@ -251,7 +254,7 @@ function garage() {
     cs = state.catalog.components.filter(
       (c) => state.category === "all" || c.category_id === state.category,
     );
-  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:11px">A closer look at your car</div><h1>Your garage.</h1><p>Understand what’s inside. Feel confident about what’s next.</p></div><div class="heading-actions"><button class="quiet" data-action="vehicles">${icon("car")}<span class="label">Manage vehicles</span></button><button class="primary" data-action="add-vehicle">${icon("plus")}<span class="label">Add vehicle</span></button></div></div><div class="garage-grid"><section class="card explorer-card" aria-label="Vehicle explorer"><div class="vehicle-title"><div class="eyebrow">${active() ? "YOUR ACTIVE VEHICLE" : "EXAMPLE VEHICLE"}</div><h2>${esc(v.make)} ${esc(v.model)}</h2><small>${esc(v.year)} <span aria-hidden="true"> · </span> ${esc(v.trim)} <span aria-hidden="true"> · </span> ${esc(v.engine)}</small></div><span class="model-label">Schematic 3D placeholder</span><div class="model" id="model"></div><div class="model-controls"><span>${icon("info")} Drag to rotate · Pinch or scroll to zoom</span><button data-action="reset-model">${icon("reset")} Reset view</button></div><div class="system-tabs" aria-label="Explore vehicle system"><button data-system="all" class="${state.category === "all" ? "selected" : ""}">All systems</button>${state.catalog.categories.map((c) => `<button data-system="${c.id}" class="${state.category === c.id ? "selected" : ""}">${c.name}</button>`).join("")}</div></section><div class="side-stack"><section class="card vehicle-specs"><div class="mini-heading"><h3>Vehicle details</h3>${icon("car")}</div>${[
+  return `<div class="page-heading"><div><h1>Your garage.</h1><p>Understand what’s inside. Feel confident about what’s next.</p></div><div class="heading-actions"><button class="quiet" data-action="vehicles">${icon("car")}<span class="label">Manage vehicles</span></button><button class="primary" data-action="add-vehicle">${icon("plus")}<span class="label">Add vehicle</span></button></div></div><div class="garage-grid"><section class="card explorer-card" aria-label="Vehicle explorer"><div class="vehicle-title"><div class="eyebrow">${active() ? "YOUR ACTIVE VEHICLE" : "EXAMPLE VEHICLE"}</div><h2>${esc(v.make)} ${esc(v.model)}</h2><small>${esc(v.year)} <span aria-hidden="true"> · </span> ${esc(v.trim)} <span aria-hidden="true"> · </span> ${esc(v.engine)}</small></div><span class="model-label">Schematic 3D placeholder</span><div class="model" id="model"></div><div class="model-controls"><span>${icon("info")} Drag to rotate · Pinch or scroll to zoom</span><button data-action="reset-model">${icon("reset")} Reset view</button></div><div class="system-tabs" aria-label="Explore vehicle system"><button data-system="all" class="${state.category === "all" ? "selected" : ""}">All systems</button>${state.catalog.categories.map((c) => `<button data-system="${c.id}" class="${state.category === c.id ? "selected" : ""}">${c.name}</button>`).join("")}</div></section><div class="side-stack"><section class="card vehicle-specs"><div class="mini-heading"><h3>Vehicle details</h3>${icon("car")}</div>${[
     ["Engine", v.engine],
     ["Drivetrain", v.drivetrain],
     [
@@ -372,8 +375,29 @@ async function marketResults() {
         "Try fewer filters. The small sample catalog does not cover every vehicle or part.",
       );
 }
+const lessonVideos = {
+  battery: { id: "VnPRX5zQWLw", title: "How A Car Battery Works", creator: "The Engineering Mindset" },
+  "brake-pads": { id: "X5mUOftPxAc", title: "How Brake Systems Work", creator: "Bendix Brakes" },
+  alternator: { id: "jdSKlg80DjU", title: "How Alternators Work", creator: "The Engineering Mindset" },
+  radiator: { id: "V7inC4lOpGs", title: "How Car Cooling System Works", creator: "Automotive System" },
+  engine: { id: "ZQvfHyfgBtA", title: "How a Car Engine Works", creator: "Animagraffs" },
+  strut: { id: "NrMEaVnKXeo", title: "How Shock Absorbers Work", creator: "TheOriginalGabriel" },
+  transmission: { id: "u_y1S8C0Hmc", title: "Automatic Transmission, How it works?", creator: "Learn Engineering" },
+  headlight: { id: "GKnyzRIELGM", title: "How Car Headlights Work" },
+  "cabin-filter": { id: "KWGJUWYANrI", title: "What Does A Cabin Air Filter Do, And How Does Your Car's AC System Work?" },
+};
+function lessonVideo(componentId) {
+  const video = lessonVideos[componentId];
+  if (!video) return "";
+  return `<section class="lesson-video" aria-label="Video explanation">
+    <h3>Watch how it works</h3>
+    <iframe src="https://www.youtube-nocookie.com/embed/${video.id}" title="${esc(video.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <p>${esc(video.title)}${video.creator ? ` &middot; ${esc(video.creator)}` : ""}</p>
+    <a href="https://www.youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer">Watch on YouTube (opens in a new tab)</a>
+  </section>`;
+}
 function learnPage() {
-  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:10px">Less jargon. More understanding.</div><h1>A little more car confident.</h1><p>Short lessons for the questions you’ve always wanted to ask.</p></div></div><div class="notice">${esc(vehicleName(vehicle()))} selected. These lessons explain general systems; use your exact vehicle’s owner manual for maintenance intervals and instructions.</div><div class="learn-grid">${state.catalog.lessons.map((l) => `<article class="card learn-card"><div class="lesson-art">${icon(component(l.component_id).category_id)}</div><div class="product-body"><small>${l.minutes} min read · Basics</small><h2>${esc(l.title)}</h2><p>${esc(component(l.component_id).purpose)}</p><button class="text-button" data-lesson="${l.id}">Start learning ${icon("arrow")}</button></div></article>`).join("")}<article class="card library-card"><span class="card-icon">${icon("warning")}</span><h2>Warning lights & maintenance</h2><p>Learn what warning lights mean, how to record a concern, and where to find the right maintenance schedule.</p><button data-action="warning-lesson">Open guide ${icon("arrow")}</button></article><article class="card library-card"><span class="card-icon">${icon("learn")}</span><h2>Car words, made simple</h2><p>Torque, OEM, fitment and drivetrain — explained in everyday language.</p><button data-action="glossary">Open glossary ${icon("arrow")}</button></article></div>`;
+  return `<div class="page-heading"><div><h1>Learn</h1><p>Short lessons for the questions you’ve always wanted to ask.</p></div></div><div class="notice">${esc(vehicleName(vehicle()))} selected. These lessons explain general systems; use your exact vehicle’s owner manual for maintenance intervals and instructions.</div><div class="learn-grid">${state.catalog.lessons.map((l) => `<article class="card learn-card"><div class="lesson-art">${icon(["battery", "alternator"].includes(l.component_id) ? l.component_id : component(l.component_id).category_id)}</div><div class="product-body"><small>${l.minutes} min read · Basics</small><h2>${esc(l.title)}</h2><p>${esc(component(l.component_id).purpose)}</p><button class="text-button" data-lesson="${l.id}">Start learning ${icon("arrow")}</button></div></article>`).join("")}<article class="card library-card"><span class="card-icon">${icon("warning")}</span><h2>Warning lights & maintenance</h2><p>Learn what warning lights mean, how to record a concern, and where to find the right maintenance schedule.</p><button data-action="warning-lesson">Open guide ${icon("arrow")}</button></article><article class="card library-card"><span class="card-icon">${icon("learn")}</span><h2>Car words, made simple</h2><p>Torque, OEM, fitment and drivetrain — explained in everyday language.</p><button data-action="glossary">Open glossary ${icon("arrow")}</button></article></div>`;
 }
 function bindPage() {
   if ($("#parts-search")) {
@@ -685,7 +709,7 @@ function lessonModal(id) {
   if (!l) return;
   openModal(
     l.title,
-    `<span class="eyebrow">${l.minutes} MIN READ · GENERAL EDUCATION</span><div class="lesson-art" style="margin:20px 0">${icon(component(l.component_id).category_id)}</div><div class="lesson-body">${esc(l.body)}</div><h3>Keep exploring</h3><button data-part="${l.component_id}">${icon("parts")} Open component guide</button><p class="help-text" style="margin-top:25px">Supporting reference: <a href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source_title)}</a>. The reference applies to the 2017 MDX; this lesson is a general explanation.</p>`,
+    `<span class="eyebrow">${l.minutes} MIN READ · GENERAL EDUCATION</span><div class="lesson-art" style="margin:20px 0">${icon(["battery", "alternator"].includes(l.component_id) ? l.component_id : component(l.component_id).category_id)}</div><div class="lesson-body">${esc(l.body)}</div>${lessonVideo(l.component_id)}<h3>Keep exploring</h3><button data-part="${l.component_id}">${icon("parts")} Open component guide</button><p class="help-text" style="margin-top:25px">Supporting reference: <a href="${esc(l.source_url)}" target="_blank" rel="noopener">${esc(l.source_title)}</a>. The reference applies to the 2017 MDX; this lesson is a general explanation.</p>`,
   );
 }
 function issueModal(id) {
