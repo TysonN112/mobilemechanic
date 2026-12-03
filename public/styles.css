@@ -195,6 +195,17 @@ p {
   color: #8794a7;
   font-weight: 500;
 }
+.brand-mark:has(img) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .nav {
   display: grid;
   gap: 9px;
@@ -612,21 +623,6 @@ main {
   place-items: center;
   position: relative;
   overflow: hidden;
-}
-.lesson-art:before,
-.lesson-art:after {
-  content: "";
-  position: absolute;
-  border: 1px solid #496584;
-  width: 80px;
-  height: 80px;
-  transform: rotate(35deg);
-  border-radius: 12px;
-}
-.lesson-art:after {
-  width: 60px;
-  height: 60px;
-  transform: rotate(65deg);
 }
 .lesson-art .icon {
   width: 36px;
@@ -1119,10 +1115,68 @@ textarea::placeholder {
   grid-template-columns: repeat(3, 1fr);
   gap: 18px;
 }
+.content.market-page {
+  background:
+    radial-gradient(ellipse at 90% 0%, #28594e66, transparent 55%),
+    linear-gradient(155deg, #193831 0%, #142b2a 55%, #111e2c 100%);
+  min-height: 100vh;
+}
+.market-page .market-grid > .card,
+.market-page .searchbar {
+  background: #192d2b;
+  border-color: #38534d;
+}
+.content.learn-page {
+  background:
+    radial-gradient(ellipse at 85% 0%, #26435c66, transparent 55%),
+    linear-gradient(160deg, #192b3d 0%, #111e2c 55%, #142536 100%);
+  min-height: 100vh;
+}
+.learn-page .learn-card,
+.learn-page .library-card {
+  background: #182737;
+  border-color: #34495e;
+}
+.learn-page .learn-card .lesson-art {
+  background: linear-gradient(135deg, #2d4b66, #21394f);
+}
+.lesson-video {
+  margin: 24px 0;
+}
+.lesson-video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  background: #101820;
+}
+.lesson-video p {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.lesson-video a {
+  display: inline-block;
+  padding: 8px 0;
+  text-decoration: underline;
+}
 .learn-card .lesson-art {
   height: 140px;
   border-radius: 0;
   border: 0;
+}
+.learn-card .lesson-art .icon {
+  width: 72px;
+  height: 72px;
+}
+.learn-grid .library-card .card-icon {
+  width: 88px;
+  height: 88px;
+}
+.learn-grid .library-card .card-icon .icon {
+  width: 56px;
+  height: 56px;
 }
 .learn-card .product-body p {
   font-size: 12px;

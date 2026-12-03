@@ -93,6 +93,7 @@ export function createApp({
           imgSrc: ["'self'", "blob:", "data:"],
           connectSrc: ["'self'", "blob:"],
           workerSrc: ["'self'", "blob:"],
+          frameSrc: ["https://www.youtube-nocookie.com"],
         },
       },
     }),
