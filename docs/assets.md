@@ -50,3 +50,17 @@ For a future accurate model:
 5. Test touch rotation, pinch zoom, ray picking, reduced motion, memory cleanup and devices without WebGL. Keep the component list usable while loading and on error.
 
 An uploaded MDX visual model is bundled, with the provenance limitations above. Camera text OCR, missing internal components and verified repair animations are not represented as implemented.
+
+## Interior tour
+
+`public/interior.js` separates the supplied front passenger door, window, handle,
+mirror and trim from combined meshes and adds a hinge. The connected inner lining
+is clipped at the doorway seams, preserving interpolated vertex attributes. This
+preparation runs once on the cached model; original source files stay untouched.
+The cabin uses the supplied dashboard and seats with charcoal and warm neutral
+materials. It remains a simplified reference interior.
+
+Clicking the door, cabin hotspot, Interior tab or Enter interior control starts a
+2.8-second eased door-opening and camera-entry sequence. Inside, dragging changes
+look direction without moving through the cabin. Reset view / Back outside moves
+the camera out and closes the door. Reduced-motion mode jumps to each final state.

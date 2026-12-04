@@ -1,4 +1,5 @@
 import * as THREE from "/vendor/three/three.module.js";
+import { prepareDoor } from "./interior.js";
 // Share the decoded asset between tab visits; each view owns its materials.
 let modelPromise;
 function loadMDX() {
@@ -19,6 +20,7 @@ function loadMDX() {
           await response.arrayBuffer(),
           "/models/",
         );
+        prepareDoor(model.scene);
         return { source: model.scene, RoomEnvironment };
       } finally {
         decoder.dispose();
@@ -33,7 +35,7 @@ function loadMDX() {
 // The original schematic remains available if the uploaded asset cannot load.
 export function mountExplorer(
   host,
-  { onSelect, onModelState, selected = "" } = {},
+  { onSelect, onModelState, onViewState, selected = "" } = {},
 ) {
   let renderer;
   try {
@@ -46,7 +48,16 @@ export function mountExplorer(
     host.innerHTML =
       '<div class="model-fallback">3D is unavailable on this device. Use the parts list below to explore every component.</div>';
     onModelState?.("unavailable");
-    return { destroy() {}, select() {}, reset() {} };
+    return {
+      destroy() {},
+      select() {},
+      reset() {
+        onViewState?.("exterior");
+      },
+      enterInterior() {
+        onViewState?.("unavailable");
+      },
+    };
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.setClearColor(0, 0);
@@ -59,7 +70,7 @@ export function mountExplorer(
   );
   renderer.domElement.setAttribute("role", "img");
   const scene = new THREE.Scene(),
-    camera = new THREE.PerspectiveCamera(37, 1, 0.1, 100),
+    camera = new THREE.PerspectiveCamera(37, 1, 0.02, 100),
     car = new THREE.Group();
   scene.add(car);
   scene.add(new THREE.HemisphereLight(0xc4dcff, 0x242933, 1.6));
@@ -96,7 +107,8 @@ export function mountExplorer(
   }
   box(0, 0.72, 0, 4.5, 0.65, 1.9, paint);
   box(-0.22, 1.25, 0, 2.75, 0.8, 1.72, paint);
-  box(-0.25, 1.38, 0, 2.55, 0.57, 1.75, dark);
+  const cabin = box(-0.25, 1.38, 0, 2.55, 0.57, 1.75, dark);
+  cabin.userData.partId = "cabin-filter";
   box(-0.23, 1.72, 0, 2.73, 0.12, 1.77, paint);
   box(1.66, 1.03, 0, 1.08, 0.16, 1.86, paint);
   box(-1.86, 1.03, 0, 0.65, 0.15, 1.85, paint);
@@ -152,7 +164,7 @@ export function mountExplorer(
   let uploadedModel = null,
     environmentTarget = null,
     selectedId = selected;
-  const grid = new THREE.GridHelper(16, 32, 0x263a55, 0x1b2533);
+  const grid = new THREE.GridHelper(16, 32, 0xcbd5e1, 0xe0e6ee);
   grid.position.y = -0.03;
   scene.add(grid);
   const positions = {
@@ -190,6 +202,36 @@ export function mountExplorer(
   const target = new THREE.Vector3(0, 0.8, 0);
   const goalTarget = target.clone();
   const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+  let view = "exterior",
+    tour = null,
+    door = null,
+    pendingEntry = false;
+  const cabinEye = new THREE.Vector3(0.27, 1.24, 0.42);
+  const cabinLook = new THREE.Vector3(1.06, 1.03, -0.12);
+  const doorwayEye = new THREE.Vector3(-0.15, 1.3, 3.8);
+  const doorwayLook = new THREE.Vector3(0.38, 1.02, 0.35);
+  const freeEye = new THREE.Vector3(),
+    freeLook = new THREE.Vector3();
+  const insideAngles = { yaw: 0, pitch: 0 };
+  const setView = (next) => {
+    view = next;
+    host.dataset.view = next;
+    onViewState?.(next);
+  };
+  const setDoor = (angle) => {
+    if (door) door.rotation.y = angle;
+    host.dataset.doorAngle = String(angle);
+  };
+  const ease = (t) => {
+    t = THREE.MathUtils.clamp(t, 0, 1);
+    return t * t * t * (t * (t * 6 - 15) + 10);
+  };
+  const orbitPosition = (orbit, center) =>
+    new THREE.Vector3(
+      center.x + orbit.distance * Math.sin(orbit.phi) * Math.cos(orbit.theta),
+      center.y + orbit.distance * Math.cos(orbit.phi),
+      center.z + orbit.distance * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+    );
   let frame = 0,
     lastTime = 0,
     damping = 7,
@@ -199,16 +241,37 @@ export function mountExplorer(
   const pointers = new Map();
   let pinch = 0;
   const pointer = new THREE.Vector2();
+  const raycaster = new THREE.Raycaster();
+  const cabinHit = () => {
+    raycaster.setFromCamera(pointer, camera);
+    const surfaces = uploadedModel ? [uploadedModel] : placeholderMeshes;
+    const hit = raycaster
+      .intersectObjects(surfaces, true)
+      .find(({ object }) => {
+        for (let node = object; node; node = node.parent)
+          if (!node.visible) return false;
+        return true;
+      });
+    return (
+      hit?.object.userData.enterInterior ||
+      hit?.object.userData.partId === "cabin-filter"
+    );
+  };
   const draw = () => {
     if (disposed) return;
-    camera.position.set(
-      target.x +
-        current.distance * Math.sin(current.phi) * Math.cos(current.theta),
-      target.y + current.distance * Math.cos(current.phi),
-      target.z +
-        current.distance * Math.sin(current.phi) * Math.sin(current.theta),
-    );
-    camera.lookAt(target);
+    if (view !== "exterior") {
+      camera.position.copy(freeEye);
+      camera.lookAt(freeLook);
+    } else {
+      camera.position.set(
+        target.x +
+          current.distance * Math.sin(current.phi) * Math.cos(current.theta),
+        target.y + current.distance * Math.cos(current.phi),
+        target.z +
+          current.distance * Math.sin(current.phi) * Math.sin(current.theta),
+      );
+      camera.lookAt(target);
+    }
     camera.updateMatrixWorld();
     spots.forEach((spot) => spot.quaternion.copy(camera.quaternion));
     renderer.render(scene, camera);
@@ -222,6 +285,51 @@ export function mountExplorer(
     if (disposed) return;
     const dt = Math.min((time - lastTime) / 1000, 0.05);
     lastTime = time;
+    if (tour) {
+      const t = motionPreference.matches
+        ? 1
+        : Math.min((time - tour.start) / tour.duration, 1);
+      const entering = tour.entering;
+      const travel = ease(entering ? (t - 0.42) / 0.58 : t / 0.62);
+      const approach = ease(entering ? t / 0.42 : (t - 0.62) / 0.38);
+      if (entering) {
+        freeEye
+          .lerpVectors(tour.eye, doorwayEye, approach)
+          .lerp(cabinEye, travel);
+        freeLook
+          .lerpVectors(tour.look, doorwayLook, approach)
+          .lerp(cabinLook, travel);
+        setDoor(1.18 * ease(t / 0.46));
+        camera.fov = THREE.MathUtils.lerp(tour.fov, 68, travel);
+      } else {
+        freeEye
+          .lerpVectors(tour.eye, doorwayEye, travel)
+          .lerp(tour.endEye, approach);
+        freeLook
+          .lerpVectors(tour.look, doorwayLook, travel)
+          .lerp(goalTarget, approach);
+        setDoor(tour.doorAngle * (1 - ease((t - 0.65) / 0.35)));
+        camera.fov = THREE.MathUtils.lerp(tour.fov, 37, ease(t));
+      }
+      camera.updateProjectionMatrix();
+      if (t === 1) {
+        tour = null;
+        if (entering) {
+          insideAngles.yaw = 0;
+          insideAngles.pitch = 0;
+          setView("interior");
+        } else {
+          snap();
+          setView("exterior");
+          spots.forEach((spot) => {
+            spot.visible = true;
+          });
+        }
+      }
+      draw();
+      if (tour) frame = requestAnimationFrame(tick);
+      return;
+    }
     const alpha = motionPreference.matches ? 1 : 1 - Math.exp(-damping * dt);
     for (const key of ["theta", "phi", "distance"])
       current[key] += (goal[key] - current[key]) * alpha;
@@ -238,6 +346,10 @@ export function mountExplorer(
   };
   const animate = () => {
     if (disposed) return;
+    if (tour) {
+      if (!frame) frame = requestAnimationFrame(tick);
+      return;
+    }
     if (motionPreference.matches) {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -253,6 +365,46 @@ export function mountExplorer(
     Object.assign(goal, current);
     goalTarget.copy(target);
     damping = 18;
+  };
+  const enterInterior = () => {
+    if (view === "interior" || view === "entering" || view === "exiting")
+      return;
+    if (!uploadedModel) {
+      pendingEntry = host.dataset.modelState === "loading";
+      onViewState?.(pendingEntry ? "loading" : "unavailable");
+      return;
+    }
+    pendingEntry = false;
+    highlight("");
+    spots.forEach((spot) => {
+      spot.visible = false;
+    });
+    tour = {
+      entering: true,
+      start: performance.now(),
+      duration: 2800,
+      eye: camera.position.clone(),
+      look: view === "exterior" ? target.clone() : freeLook.clone(),
+      fov: camera.fov,
+    };
+    freeEye.copy(tour.eye);
+    freeLook.copy(tour.look);
+    setView("entering");
+    animate();
+  };
+  const leaveInterior = () => {
+    tour = {
+      entering: false,
+      start: performance.now(),
+      duration: 2300,
+      eye: camera.position.clone(),
+      look: freeLook.clone(),
+      fov: camera.fov,
+      doorAngle: door?.rotation.y || 0,
+      endEye: orbitPosition(goal, goalTarget),
+    };
+    setView("exiting");
+    animate();
   };
   const highlight = (id) => {
     selectedId = id;
@@ -310,7 +462,9 @@ export function mountExplorer(
     const closeup = id === "brake-pads" || id === "headlight" ? 2.2 : 3.1;
     goal.distance = Math.max(closeup, 2.7 / Math.min(camera.aspect, 1.4));
     damping = 6.5;
-    animate();
+    pendingEntry = false;
+    if (view !== "exterior") leaveInterior();
+    else animate();
   };
   const resize = () => {
     const w = Math.max(host.clientWidth, 1),
@@ -323,9 +477,10 @@ export function mountExplorer(
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   const down = (e) => {
+    if (tour) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (!pointers.size) {
-      stopFlight();
+      if (view === "exterior") stopFlight();
       start = { x: e.clientX, y: e.clientY };
       dragged = false;
     }
@@ -341,6 +496,24 @@ export function mountExplorer(
     if (!pointers.has(e.pointerId)) return;
     const old = pointers.get(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (view === "interior") {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5)
+        dragged = true;
+      if (dragged && pointers.size === 1) {
+        insideAngles.yaw -= (e.clientX - old.x) * 0.005;
+        insideAngles.pitch = THREE.MathUtils.clamp(
+          insideAngles.pitch + (e.clientY - old.y) * 0.004,
+          -0.65,
+          0.65,
+        );
+        const direction = cabinLook.clone().sub(cabinEye).normalize();
+        direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), insideAngles.yaw);
+        direction.y += insideAngles.pitch;
+        freeLook.copy(freeEye).add(direction);
+        draw();
+      }
+      return;
+    }
     if (pointers.size === 2) {
       const a = [...pointers.values()];
       const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
@@ -370,7 +543,7 @@ export function mountExplorer(
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     pinch = 0;
-    if (!dragged && start && e.type === "pointerup") {
+    if (view === "exterior" && !dragged && start && e.type === "pointerup") {
       const r = renderer.domElement.getBoundingClientRect();
       pointer.set(
         ((e.clientX - r.left) / r.width) * 2 - 1,
@@ -381,6 +554,7 @@ export function mountExplorer(
       let hit = null,
         nearest = e.pointerType === "touch" ? 25 : 17;
       for (const spot of spots) {
+        if (!spot.visible) continue;
         projected.copy(spot.position).project(camera);
         if (projected.z < -1 || projected.z > 1) continue;
         const distance = Math.hypot(
@@ -392,7 +566,9 @@ export function mountExplorer(
           nearest = distance;
         }
       }
-      if (hit) {
+      if (hit?.userData.id === "cabin-filter" || (!hit && cabinHit())) {
+        enterInterior();
+      } else if (hit) {
         focusPart(hit.userData.id);
         onSelect?.(hit.userData.id);
       }
@@ -401,6 +577,7 @@ export function mountExplorer(
   };
   const wheel = (e) => {
     e.preventDefault();
+    if (view !== "exterior") return;
     if (damping !== 18) stopFlight();
     const delta =
       e.deltaY *
@@ -429,6 +606,7 @@ export function mountExplorer(
     .then(({ source, RoomEnvironment }) => {
       if (disposed) return;
       uploadedModel = source.clone(true);
+      door = uploadedModel.getObjectByName("FrontPassengerDoor");
       uploadedModel.rotation.y = Math.PI / 2;
       const bounds = new THREE.Box3().setFromObject(uploadedModel);
       const size = bounds.getSize(new THREE.Vector3());
@@ -440,12 +618,20 @@ export function mountExplorer(
       );
       uploadedModel.traverse((mesh) => {
         if (!mesh.isMesh) return;
+        if (/^(Interior|Window|window|sidewindow)$/.test(mesh.name))
+          mesh.userData.partId = "cabin-filter";
         mesh.userData.sharedGeometry = true;
         const adapt = (sourceMaterial) => {
           const material = sourceMaterial.clone();
           if (/carpaint/.test(material.name)) {
             material.metalness = 0.35;
             material.roughness = 0.42;
+          } else if (/interior/.test(material.name)) {
+            material.color.set(
+              mesh.name === "polySurface68" ? 0x655b50 : 0x303942,
+            );
+            material.metalness = 0;
+            material.roughness = 0.88;
           } else if (/chrome|rim|mirror/.test(material.name)) {
             material.metalness = 0.8;
             material.roughness = 0.24;
@@ -499,14 +685,21 @@ export function mountExplorer(
       host.dataset.modelState = "uploaded";
       onModelState?.("uploaded");
       draw();
+      if (pendingEntry) enterInterior();
     })
     .catch(() => {
       if (disposed) return;
       host.dataset.modelState = "placeholder";
       onModelState?.("placeholder");
+      if (pendingEntry) {
+        pendingEntry = false;
+        onViewState?.("unavailable");
+      }
     });
   return {
+    enterInterior,
     reset() {
+      pendingEntry = false;
       Object.assign(goal, home);
       goal.theta =
         current.theta +
@@ -517,7 +710,11 @@ export function mountExplorer(
       goalTarget.set(0, 0.8, 0);
       damping = 6.5;
       highlight("");
-      animate();
+      if (view !== "exterior") leaveInterior();
+      else {
+        setView("exterior");
+        animate();
+      }
     },
     select: focusPart,
     destroy() {

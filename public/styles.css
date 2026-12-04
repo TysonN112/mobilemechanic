@@ -718,6 +718,16 @@ main {
 .model:active {
   cursor: grabbing;
 }
+/* Preserve the larger cabin viewport introduced by the interior explorer. */
+.model[data-view="entering"],
+.model[data-view="interior"],
+.model[data-view="exiting"] {
+  height: clamp(360px, 48vw, 500px);
+}
+.model[data-view="entering"],
+.model[data-view="exiting"] {
+  cursor: progress;
+}
 .model canvas {
   display: block;
   width: 100%;
@@ -729,6 +739,7 @@ main {
   color: var(--muted);
 }
 .model-controls {
+  flex-wrap: wrap;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -745,6 +756,9 @@ main {
 .model-controls .icon {
   width: 15px;
   height: 15px;
+}
+.model-controls > span {
+  flex: 1 1 220px;
 }
 .model-controls button {
   min-height: 38px;

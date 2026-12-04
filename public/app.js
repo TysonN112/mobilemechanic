@@ -64,7 +64,9 @@ const state = {
 const guestVehicleKey = "mobilemechanic.guest-vehicles";
 const loadGuestVehicles = () => {
   try {
-    const vehicles = JSON.parse(sessionStorage.getItem(guestVehicleKey) || "[]");
+    const vehicles = JSON.parse(
+      sessionStorage.getItem(guestVehicleKey) || "[]",
+    );
     return Array.isArray(vehicles) ? vehicles : [];
   } catch {
     return [];
@@ -222,6 +224,7 @@ function render() {
     explorer = mountExplorer($("#model"), {
       selected: state.selected,
       onSelect: openPart,
+      onViewState: showInteriorView,
       onModelState: (mode) => {
         state.modelMode = mode;
         const label = $(".model-label");
@@ -242,6 +245,10 @@ function render() {
     panel.setAttribute("aria-label", "Selected part");
     $(".side-stack").prepend(panel);
     showPartFocus(state.selected);
+    const enter = document.createElement("button");
+    enter.dataset.action = "enter-interior";
+    enter.innerHTML = `${icon("interior")} Enter interior`;
+    $(".model-controls").insertBefore(enter, $(".model-controls button"));
   }
   bindPage();
 }
@@ -272,12 +279,12 @@ function garage() {
     )
     .join(
       "",
-    )}</section><section class="card assist-card"><div class="card-icon">${icon("spark")}</div><h2>Something feel<br class="desktop-only"> a little off?</h2><p>Describe a sound, a warning light, or just what doesn’t feel right. We’ll help you find a starting point.</p><button class="primary" data-action="symptoms"><span>Find a symptom</span>${icon("arrow")}</button></section></div></div><div class="section-heading"><h2>Explore your ${state.category === "all" ? "car" : state.category}.</h2><button class="text-button" data-page="parts">View all parts ${icon("arrow")}</button></div><div class="component-grid">${cs
+    )}</section><section class="card assist-card"><div class="card-icon">${icon("spark")}</div><h2>Something feel<br class="desktop-only"> a little off?</h2><p>Describe a sound, a warning light, or just what doesn’t feel right. We’ll help you find a starting point.</p><button class="primary" data-action="symptoms"><span>Find a symptom</span></button></section></div></div><div class="section-heading"><h2>Explore your ${state.category === "all" ? "car" : state.category}.</h2><button class="text-button" data-page="parts">View all parts </button></div><div class="component-grid">${cs
     .slice(0, state.category === "all" ? 4 : 12)
     .map((c) => componentCard(c))
     .join(
       "",
-    )}</div><div class="bottom-grid"><section class="card info-card"><h2>Common problems, explained.</h2><small>General examples for the demo configuration · not a frequency ranking</small>${state.catalog.issues.map((i) => `<button class="issue-row" data-issue="${i.id}"><span class="issue-dot">${icon(i.id === "battery" ? "battery" : i.id === "radiator" ? "cooling" : "brakes")}</span><span><strong>${esc(i.title)}</strong><small>General automotive issue · sample</small></span>${icon("chevron", "arrow")}</button>`).join("")}</section><section class="card info-card"><div class="mini-heading"><h2 style="margin:0">A little learning goes a long way.</h2></div><div class="lesson-teaser"><div class="lesson-art">${icon("engine")}</div><div><span class="eyebrow" style="font-size:8px">START WITH THE BASICS</span><h3>Meet the heart of your car.</h3><p>What your engine does, without the jargon.</p><button class="text-button" data-lesson="engine">Explore the lesson ${icon("arrow")}</button></div></div></section></div><p class="footer-note">${icon("shield")} Your VIN stays private. Vehicle model is a visual reference; its exact year and internal component locations are unverified. Sample catalog data is not verified fitment.</p>`;
+    )}</div><div class="bottom-grid"><section class="card info-card"><h2>Common problems, explained.</h2><small>General examples for the demo configuration · not a frequency ranking</small>${state.catalog.issues.map((i) => `<button class="issue-row" data-issue="${i.id}"><span class="issue-dot">${icon(i.id === "battery" ? "battery" : i.id === "radiator" ? "cooling" : "brakes")}</span><span><strong>${esc(i.title)}</strong><small>General automotive issue · sample</small></span>${icon("chevron", "arrow")}</button>`).join("")}</section><section class="card info-card"><div class="mini-heading"><h2 style="margin:0">A little learning goes a long way.</h2></div><div class="lesson-teaser"><div class="lesson-art">${icon("engine")}</div><div><span class="eyebrow" >START WITH THE BASICS</span><h3>Meet the heart of your car.</h3><p>What your engine does, without the jargon.</p><button class="text-button" data-lesson="engine">Explore the lesson </button></div></div></section></div><p class="footer-note">${icon("shield")} Your VIN stays private. Vehicle model is a visual reference; its exact year and internal component locations are unverified. Sample catalog data is not verified fitment.</p>`;
 }
 function componentCard(c) {
   return `<button class="component-card" data-part="${c.id}"><span class="icon-wrap">${icon(c.category_id)}</span><span><strong>${esc(c.name)}</strong><small>${esc(state.catalog.categories.find((x) => x.id === c.category_id).name)} system</small></span>${icon("chevron", "arrow")}</button>`;
@@ -306,7 +313,7 @@ function partsResults() {
     ? list
         .map(
           (c) =>
-            `<article class="card library-card"><span class="card-icon" style="margin-bottom:0">${icon(c.category_id)}</span><h2>${esc(c.name)}</h2><p>${esc(c.purpose)}</p><small>${esc(c.category_id)} · General education</small><button data-part="${c.id}">Explore part ${icon("arrow")}</button></article>`,
+            `<article class="card library-card"><span class="card-icon" style="margin-bottom:0">${icon(c.category_id)}</span><h2>${esc(c.name)}</h2><p>${esc(c.purpose)}</p><small>${esc(c.category_id)} · General education</small><button data-part="${c.id}">Explore part </button></article>`,
         )
         .join("")
     : empty(
@@ -367,7 +374,7 @@ async function marketResults() {
       );
 }
 function learnPage() {
-  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:10px">Less jargon. More understanding.</div><h1>A little more car confident.</h1><p>Short lessons for the questions you’ve always wanted to ask.</p></div></div><div class="notice">${esc(vehicleName(vehicle()))} selected. These lessons explain general systems; use your exact vehicle’s owner manual for maintenance intervals and instructions.</div><div class="learn-grid">${state.catalog.lessons.map((l) => `<article class="card learn-card"><div class="lesson-art">${icon(component(l.component_id).category_id)}</div><div class="product-body"><small>${l.minutes} min read · Basics</small><h2>${esc(l.title)}</h2><p>${esc(component(l.component_id).purpose)}</p><button class="text-button" data-lesson="${l.id}">Start learning ${icon("arrow")}</button></div></article>`).join("")}<article class="card library-card"><span class="card-icon">${icon("warning")}</span><h2>Warning lights & maintenance</h2><p>Learn what warning lights mean, how to record a concern, and where to find the right maintenance schedule.</p><button data-action="warning-lesson">Open guide ${icon("arrow")}</button></article><article class="card library-card"><span class="card-icon">${icon("learn")}</span><h2>Car words, made simple</h2><p>Torque, OEM, fitment and drivetrain — explained in everyday language.</p><button data-action="glossary">Open glossary ${icon("arrow")}</button></article></div>`;
+  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:10px">Less jargon. More understanding.</div><h1>A little more car confident.</h1><p>Short lessons for the questions you’ve always wanted to ask.</p></div></div><div class="notice">${esc(vehicleName(vehicle()))} selected. These lessons explain general systems; use your exact vehicle’s owner manual for maintenance intervals and instructions.</div><div class="learn-grid">${state.catalog.lessons.map((l) => `<article class="card learn-card"><div class="lesson-art">${icon(component(l.component_id).category_id)}</div><div class="product-body"><small>${l.minutes} min read · Basics</small><h2>${esc(l.title)}</h2><p>${esc(component(l.component_id).purpose)}</p><button class="text-button" data-lesson="${l.id}">Start learning </button></div></article>`).join("")}<article class="card library-card"><span class="card-icon">${icon("warning")}</span><h2>Warning lights & maintenance</h2><p>Learn what warning lights mean, how to record a concern, and where to find the right maintenance schedule.</p><button data-action="warning-lesson">Open guide </button></article><article class="card library-card"><span class="card-icon">${icon("learn")}</span><h2>Car words, made simple</h2><p>Torque, OEM, fitment and drivetrain — explained in everyday language.</p><button data-action="glossary">Open glossary </button></article></div>`;
 }
 function bindPage() {
   if ($("#parts-search")) {
@@ -419,7 +426,7 @@ function authModal(mode = "login", after) {
   const signup = mode === "register";
   openModal(
     signup ? "Make room for your car." : "Welcome back.",
-    `<p>${signup ? "Create an account to save your garage and listings." : "Sign in to your private garage."}</p><form id="auth-form">${signup ? field("Display name", "name", "", "text", 'required maxlength="80" autocomplete="name"') : ""}${field("Email", "email", "", "email", 'required autocomplete="email"')}${field("Password" + (signup ? " (10 characters minimum)" : ""), "password", "", "password", `required ${signup ? 'minlength="10"' : ""} maxlength="128" autocomplete="${signup ? "new-password" : "current-password"}"`)}<div class="form-error" role="alert"></div><button class="primary" type="submit" style="width:100%">${signup ? "Create account" : "Sign in"} ${icon("arrow")}</button></form><p style="margin:20px 0 0;font-size:12px">${signup ? "Already have an account?" : "New here?"} <button class="text-button" id="auth-toggle">${signup ? "Sign in" : "Create an account"}</button></p><p class="help-text">Accounts are stored on this app’s server. No email verification or password recovery service is connected yet.</p>`,
+    `<p>${signup ? "Create an account to save your garage and listings." : "Sign in to your private garage."}</p><form id="auth-form">${signup ? field("Display name", "name", "", "text", 'required maxlength="80" autocomplete="name"') : ""}${field("Email", "email", "", "email", 'required autocomplete="email"')}${field("Password" + (signup ? " (10 characters minimum)" : ""), "password", "", "password", `required ${signup ? 'minlength="10"' : ""} maxlength="128" autocomplete="${signup ? "new-password" : "current-password"}"`)}<div class="form-error" role="alert"></div><button class="primary" type="submit" style="width:100%">${signup ? "Create account" : "Sign in"} </button></form><p style="margin:20px 0 0;font-size:12px">${signup ? "Already have an account?" : "New here?"} <button class="text-button" id="auth-toggle">${signup ? "Sign in" : "Create an account"}</button></p><p class="help-text">Accounts are stored on this app’s server. No email verification or password recovery service is connected yet.</p>`,
   );
   $("#auth-toggle").onclick = () =>
     authModal(signup ? "login" : "register", after);
@@ -458,7 +465,7 @@ function vehicleForm(v = null) {
   };
   openModal(
     v ? "Edit your vehicle" : "Add your vehicle",
-    `<div class="steps"><span class="done"></span><span></span></div><p>Enter a VIN to look up details, or fill them in manually. Only the example MDX has sample catalog content. ${state.user ? "" : "No account needed. Guest vehicles are saved in this browser tab until it closes."}</p><div class="notice">VIN format validation checks length and allowed characters. It does not prove vehicle identity. Confirm decoded details before saving.</div><form id="vehicle-form">${field("VIN (optional · private)", "vin", d.vin || "", "text", 'maxlength="17" minlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" autocomplete="off" placeholder="17 characters; no I, O or Q"')}<div style="display:flex;gap:8px;margin:-5px 0 20px"><button id="decode-vin" type="button">${icon("search")} Decode VIN</button><button id="scan-vin" type="button">${icon("camera")} Scan barcode</button></div><div id="vin-status" role="status" class="help-text"></div><div class="form-grid">${field("Make", "make", d.make, "text", "required")}${field("Model", "model", d.model, "text", "required")}${field("Year", "year", d.year, "number", 'required min="1981" max="2028"')}${field("Trim (confirm)", "trim", d.trim, "text", "required")}${field("Engine (confirm)", "engine", d.engine, "text", "required")}${field("Drivetrain (confirm)", "drivetrain", d.drivetrain, "text", "required")}${field("Mileage (optional)", "mileage", d.mileage ?? "", "number", 'min="0" max="2000000"')}${field("Nickname (optional)", "nickname", d.nickname || "", "text", 'maxlength="80"')}${field("Production date (optional)", "production_start", d.production_start || "", "date")}</div><div class="form-error" role="alert"></div><button type="submit" class="primary">Review vehicle ${icon("arrow")}</button></form>`,
+    `<div class="steps"><span class="done"></span><span></span></div><p>Enter a VIN to look up details, or fill them in manually. Only the example MDX has sample catalog content. ${state.user ? "" : "No account needed. Guest vehicles are saved in this browser tab until it closes."}</p><div class="notice">VIN format validation checks length and allowed characters. It does not prove vehicle identity. Confirm decoded details before saving.</div><form id="vehicle-form">${field("VIN (optional · private)", "vin", d.vin || "", "text", 'maxlength="17" minlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" autocomplete="off" placeholder="17 characters; no I, O or Q"')}<div style="display:flex;gap:8px;margin:-5px 0 20px"><button id="decode-vin" type="button">${icon("search")} Decode VIN</button><button id="scan-vin" type="button">${icon("camera")} Scan barcode</button></div><div id="vin-status" role="status" class="help-text"></div><div class="form-grid">${field("Make", "make", d.make, "text", "required")}${field("Model", "model", d.model, "text", "required")}${field("Year", "year", d.year, "number", 'required min="1981" max="2028"')}${field("Trim (confirm)", "trim", d.trim, "text", "required")}${field("Engine (confirm)", "engine", d.engine, "text", "required")}${field("Drivetrain (confirm)", "drivetrain", d.drivetrain, "text", "required")}${field("Mileage (optional)", "mileage", d.mileage ?? "", "number", 'min="0" max="2000000"')}${field("Nickname (optional)", "nickname", d.nickname || "", "text", 'maxlength="80"')}${field("Production date (optional)", "production_start", d.production_start || "", "date")}</div><div class="form-error" role="alert"></div><button type="submit" class="primary">Review vehicle </button></form>`,
   );
   $('#vehicle-form input[name="vin"]').focus();
   $("#decode-vin").onclick = async () => {
@@ -527,8 +534,7 @@ function vehicleReview() {
             },
           ];
       if (!id) {
-        saved[saved.length - 1].configuration_id =
-          saved[saved.length - 1].id;
+        saved[saved.length - 1].configuration_id = saved[saved.length - 1].id;
       }
       saveGuestVehicles(saved);
       state.vehicles = saved;
@@ -551,7 +557,11 @@ function vehicleReview() {
     state.listings = await api("/listings");
     closeModal();
     render();
-    toast(state.user ? "Vehicle saved to your private garage." : "Vehicle saved in this browser tab.");
+    toast(
+      state.user
+        ? "Vehicle saved to your private garage."
+        : "Vehicle saved in this browser tab.",
+    );
   });
 }
 async function scanVIN() {
@@ -619,6 +629,45 @@ async function scanVIN() {
         : "Camera unavailable. Use manual VIN entry.";
   }
 }
+function showInteriorView(view) {
+  const panel = $("#part-focus");
+  if (!panel) return;
+  const inside = view !== "exterior";
+  const button = $('[data-action="enter-interior"]');
+  if (button) {
+    button.disabled = ["loading", "entering", "interior", "exiting"].includes(
+      view,
+    );
+    button.innerHTML = `${icon("interior")} ${view === "entering" ? "Opening door…" : view === "interior" ? "Inside the cabin" : view === "exiting" ? "Leaving cabin…" : "Enter interior"}`;
+  }
+  const hint = $(".model-controls > span");
+  if (hint)
+    hint.innerHTML = `${icon("info")} ${view === "interior" ? "Drag to look around · Reset view to step outside" : "Drag to rotate · Pinch or scroll to zoom"}`;
+  if (!inside) {
+    showPartFocus(state.selected);
+    return;
+  }
+  if (["loading", "entering", "interior"].includes(view)) state.selected = null;
+  panel.hidden = false;
+  $(".side-stack .assist-card").hidden = true;
+  const titles = {
+    loading: "Preparing the cabin…",
+    entering: "Come on in.",
+    interior: "Make yourself at home.",
+    exiting: "Stepping outside…",
+    unavailable: "Interior unavailable",
+  };
+  const descriptions = {
+    loading: "The vehicle model is loading.",
+    entering: "Opening the front passenger door and taking you inside.",
+    interior:
+      "Drag to look around the seats, dashboard and cabin. Take your time exploring.",
+    exiting: "Returning to the exterior and closing the door.",
+    unavailable:
+      "The interior needs the 3D model. Reload to try again, or explore the component guides below.",
+  };
+  panel.innerHTML = `<div class="eyebrow">${view === "interior" ? "Inside the MDX" : "Explore the interior"}</div><h2>${titles[view]}</h2><p>${descriptions[view]}</p><button class="primary" data-action="reset-model">${icon("arrow")} Back outside</button>`;
+}
 function showPartFocus(id) {
   const panel = $("#part-focus");
   if (!panel) return;
@@ -640,7 +689,7 @@ function showPartFocus(id) {
         : id === "headlight"
           ? "Headlight mesh highlighted. Model year is unverified."
           : "Approximate area only. This file has no separate mesh for this component.";
-  panel.innerHTML = `<div class="eyebrow">Exploring this part</div><h2>${esc(c.name)}</h2><p>${esc(c.purpose)}</p><div class="focus-location">${icon("location")}<span>${esc(c.location)}</span></div><small>${esc(note)}</small><div class="dialog-actions"><button class="primary" data-part-details="${id}">Part details ${icon("arrow")}</button><button data-part-symptoms="${id}" aria-label="Investigate ${esc(c.name)} symptoms">${icon("spark")} Symptoms</button></div><button class="text-button" data-action="reset-model">${icon("reset")} Back to whole car</button>`;
+  panel.innerHTML = `<div class="eyebrow">Exploring this part</div><h2>${esc(c.name)}</h2><p>${esc(c.purpose)}</p><div class="focus-location">${icon("location")}<span>${esc(c.location)}</span></div><small>${esc(note)}</small><div class="dialog-actions"><button class="primary" data-part-details="${id}">Part details </button><button data-part-symptoms="${id}" aria-label="Investigate ${esc(c.name)} symptoms">${icon("spark")} Symptoms</button></div><button class="text-button" data-action="reset-model">${icon("reset")} Back to whole car</button>`;
 }
 function openPart(id, { details = false } = {}) {
   const c = component(id);
@@ -713,7 +762,7 @@ function symptomsModal({ part } = {}) {
   symptomDraft = { ...symptomDraft, part };
   openModal(
     "Let’s find a starting point.",
-    `<div class="steps"><span class="done"></span><span></span><span></span></div><p>What have you noticed? This guide helps you prepare for a check, not confirm a diagnosis.</p><div class="symptom-choices">${symptomKinds.map((k) => `<button data-symptom-kind="${k}" class="${symptomDraft.kind === k ? "selected" : ""}">${icon(k === "Braking concerns" ? "brakes" : k === "Overheating" ? "cooling" : k === "Trouble starting" ? "battery" : "info")}${k}</button>`).join("")}</div><form id="symptom-start">${area("Describe what’s happening", "description", symptomDraft.description, 'placeholder="For example: a clicking sound when I try to start…" maxlength="2000"')}<div class="form-error" role="alert"></div><button class="primary" type="submit">A few more details ${icon("arrow")}</button></form>`,
+    `<div class="steps"><span class="done"></span><span></span><span></span></div><p>What have you noticed? This guide helps you prepare for a check, not confirm a diagnosis.</p><div class="symptom-choices">${symptomKinds.map((k) => `<button data-symptom-kind="${k}" class="${symptomDraft.kind === k ? "selected" : ""}">${icon(k === "Braking concerns" ? "brakes" : k === "Overheating" ? "cooling" : k === "Trouble starting" ? "battery" : "info")}${k}</button>`).join("")}</div><form id="symptom-start">${area("Describe what’s happening", "description", symptomDraft.description, 'placeholder="For example: a clicking sound when I try to start…" maxlength="2000"')}<div class="form-error" role="alert"></div><button class="primary" type="submit">A few more details </button></form>`,
   );
   $$("[data-symptom-kind]").forEach(
     (b) =>
@@ -734,7 +783,7 @@ function symptomsModal({ part } = {}) {
 function symptomFollowup() {
   openModal(
     "A few details can help.",
-    `<div class="steps"><span class="done"></span><span class="done"></span><span></span></div><p>${esc(symptomDraft.kind || "Your concern")}: ${esc(symptomDraft.description || "Let’s narrow down when it happens.")}</p><form id="symptom-followup">${select("When does it happen?", "when", ["When starting", "At idle", "While accelerating", "While braking", "At speed", "All the time", "Not sure"], symptomDraft.when)}${select("Where do you notice it?", "where", ["Under the hood", "Near a wheel", "Inside the cabin", "Under the vehicle", "Not sure"], symptomDraft.where)}${select("Is a warning light on?", "light", ["Not sure", "No warning light", "Check-engine light", "Battery / charging light", "Brake warning light", "High temperature / oil pressure"], symptomDraft.light)}${select("Any immediate safety concern?", "danger", ["None noticed", "Reduced braking or soft pedal", "Steam / overheating", "Smoke or fuel smell", "Severe vibration / control problem"])}<div class="form-error" role="alert"></div><div class="dialog-actions"><button type="button" id="symptom-back">Back</button><button type="submit" class="primary">See possible causes ${icon("arrow")}</button></div></form>`,
+    `<div class="steps"><span class="done"></span><span class="done"></span><span></span></div><p>${esc(symptomDraft.kind || "Your concern")}: ${esc(symptomDraft.description || "Let’s narrow down when it happens.")}</p><form id="symptom-followup">${select("When does it happen?", "when", ["When starting", "At idle", "While accelerating", "While braking", "At speed", "All the time", "Not sure"], symptomDraft.when)}${select("Where do you notice it?", "where", ["Under the hood", "Near a wheel", "Inside the cabin", "Under the vehicle", "Not sure"], symptomDraft.where)}${select("Is a warning light on?", "light", ["Not sure", "No warning light", "Check-engine light", "Battery / charging light", "Brake warning light", "High temperature / oil pressure"], symptomDraft.light)}${select("Any immediate safety concern?", "danger", ["None noticed", "Reduced braking or soft pedal", "Steam / overheating", "Smoke or fuel smell", "Severe vibration / control problem"])}<div class="form-error" role="alert"></div><div class="dialog-actions"><button type="button" id="symptom-back">Back</button><button type="submit" class="primary">See possible causes </button></div></form>`,
   );
   $("#symptom-back").onclick = () => symptomsModal({ part: symptomDraft.part });
   formHandler("#symptom-followup", async (v) => {
@@ -770,7 +819,7 @@ function symptomResults() {
       })
       .join(
         "",
-      )}<p class="help-text">A qualified technician can confirm the cause with inspection and testing. The catalog below is for research after that check.</p><label class="check-row"><input id="understand-causes" type="checkbox"> I understand these causes are unconfirmed.</label><button class="primary" id="symptom-market" disabled>Research replacement listings ${icon("arrow")}</button><p class="help-text" style="margin-top:15px">General safety reference: <a href="https://techinfo.honda.com/rjanisis/pubs/QS/AH/BTZ51717OG/enu/BTZ51717OG.pdf" target="_blank" rel="noopener">2017 Acura MDX Owner’s Guide</a>. Consult your exact model’s manual.</p>`,
+      )}<p class="help-text">A qualified technician can confirm the cause with inspection and testing. The catalog below is for research after that check.</p><label class="check-row"><input id="understand-causes" type="checkbox"> I understand these causes are unconfirmed.</label><button class="primary" id="symptom-market" disabled>Research replacement listings </button><p class="help-text" style="margin-top:15px">General safety reference: <a href="https://techinfo.honda.com/rjanisis/pubs/QS/AH/BTZ51717OG/enu/BTZ51717OG.pdf" target="_blank" rel="noopener">2017 Acura MDX Owner’s Guide</a>. Consult your exact model’s manual.</p>`,
   );
   $("#understand-causes").onchange = (e) =>
     ($("#symptom-market").disabled = !e.target.checked);
@@ -1079,6 +1128,10 @@ async function adminModal() {
   );
 }
 const actions = {
+  "enter-interior": () => {
+    state.selected = null;
+    explorer?.enterInterior();
+  },
   close: closeModal,
   account: accountModal,
   vehicles: vehiclesModal,
@@ -1086,7 +1139,7 @@ const actions = {
   "reset-model": () => {
     state.selected = null;
     explorer?.reset();
-    showPartFocus(null);
+    if ($("#model")?.dataset.view !== "exiting") showPartFocus(null);
   },
   symptoms: () => symptomsModal(),
   dashboard,
@@ -1143,7 +1196,18 @@ document.addEventListener("click", async (e) => {
     else if (b.dataset.issue) issueModal(b.dataset.issue);
     else if (b.dataset.system) {
       state.category = b.dataset.system;
-      render();
+      state.selected = null;
+      if (state.category === "interior") {
+        $$("[data-system]").forEach((tab) =>
+          tab.classList.toggle("selected", tab === b),
+        );
+        $(".section-heading h2").textContent = "Explore your interior.";
+        $(".component-grid").innerHTML = state.catalog.components
+          .filter((c) => c.category_id === "interior")
+          .map(componentCard)
+          .join("");
+        explorer?.enterInterior();
+      } else render();
     } else if (b.dataset.listing) {
       e.preventDefault();
       listingModal(b.dataset.listing);
