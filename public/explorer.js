@@ -164,7 +164,7 @@ export function mountExplorer(
   let uploadedModel = null,
     environmentTarget = null,
     selectedId = selected;
-  const grid = new THREE.GridHelper(16, 32, 0x263a55, 0x1b2533);
+  const grid = new THREE.GridHelper(16, 32, 0xcbd5e1, 0xe0e6ee);
   grid.position.y = -0.03;
   scene.add(grid);
   const positions = {
