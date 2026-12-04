@@ -132,3 +132,126 @@ test("missing model falls back to the schematic and part navigation still works"
   await page.getByRole("button", { name: "Battery Electrical system" }).click();
   await expect(page.locator("#part-focus")).toContainText("Battery");
 });
+
+test("door click opens the door, glides inside, supports looking around, and closes on exit", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.locator("#model")).toHaveAttribute(
+    "data-model-state",
+    "uploaded",
+  );
+  await page.evaluate(async () => {
+    const { Group, PerspectiveCamera, Vector3 } =
+      await import("/vendor/three/three.module.js");
+    const groupUpdate = Group.prototype.updateMatrixWorld;
+    Group.prototype.updateMatrixWorld = function (...args) {
+      const result = groupUpdate.apply(this, args);
+      if (this.name === "FrontPassengerDoor") window.tourDoor = this;
+      return result;
+    };
+    const cameraUpdate = PerspectiveCamera.prototype.updateMatrixWorld;
+    window.tourFrames = [];
+    PerspectiveCamera.prototype.updateMatrixWorld = function (...args) {
+      const result = cameraUpdate.apply(this, args);
+      const door = window.tourDoor;
+      if (door && !window.recordingTour) {
+        window.recordingTour = true;
+        const point = door.localToWorld(new Vector3(-8, 15, -55)).project(this);
+        window.doorPoint = { x: point.x, y: point.y };
+        window.tourFrames.push({
+          angle: door.rotation.y,
+          eye: this.position.toArray(),
+          direction: this.getWorldDirection(new Vector3()).toArray(),
+          fov: this.fov,
+        });
+        window.recordingTour = false;
+      }
+      return result;
+    };
+  });
+  await page.getByRole("button", { name: "Reset view", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.tourFrames.length))
+    .toBeGreaterThan(0);
+  const point = await page.evaluate(() => window.doorPoint);
+  const canvas = page.locator("#model canvas");
+  const box = await canvas.boundingBox();
+  await canvas.click({
+    position: {
+      x: ((point.x + 1) * box.width) / 2,
+      y: ((1 - point.y) * box.height) / 2,
+    },
+  });
+  await expect(page.locator("#model")).toHaveAttribute("data-view", "entering");
+  await expect(page.locator("#model")).toHaveAttribute(
+    "data-view",
+    "interior",
+    { timeout: 10000 },
+  );
+  const frames = await page.evaluate(() => window.tourFrames);
+  expect(
+    frames.filter((f) => f.angle > 0.05 && f.angle < 1.1).length,
+  ).toBeGreaterThan(2);
+  expect(frames.at(-1).angle).toBeCloseTo(1.18);
+  [0.27, 1.24, 0.42].forEach((value, i) =>
+    expect(frames.at(-1).eye[i]).toBeCloseTo(value, 5),
+  );
+  expect(frames.at(-1).fov).toBe(68);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const inside = await canvas.boundingBox();
+  await page.mouse.move(
+    inside.x + inside.width / 2,
+    inside.y + inside.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    inside.x + inside.width / 2 + 90,
+    inside.y + inside.height / 2 + 10,
+    { steps: 5 },
+  );
+  await page.mouse.up();
+  expect(
+    await page.evaluate(() => window.tourFrames.at(-1).direction),
+  ).not.toEqual(frames.at(-1).direction);
+  await page.getByRole("button", { name: "Back outside" }).click();
+  await expect(page.locator("#model")).toHaveAttribute(
+    "data-view",
+    "exterior",
+    { timeout: 10000 },
+  );
+  expect(await page.evaluate(() => window.tourFrames.at(-1).angle)).toBe(0);
+  expect(await page.evaluate(() => window.tourFrames.at(-1).fov)).toBe(37);
+  await expect(page.locator("#part-focus")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("Interior tab enters immediately with reduced motion on mobile and can reenter", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("#model")).toHaveAttribute(
+    "data-model-state",
+    "uploaded",
+  );
+  await page.getByRole("button", { name: "Interior", exact: true }).click();
+  await expect(page.locator("#model")).toHaveAttribute("data-view", "interior");
+  await expect(page.locator("#part-focus")).toContainText(
+    "Make yourself at home",
+  );
+  await page.getByRole("button", { name: "Back outside" }).click();
+  await expect(page.locator("#model")).toHaveAttribute("data-view", "exterior");
+  await page
+    .getByRole("button", { name: "Enter interior", exact: true })
+    .click();
+  await expect(page.locator("#model")).toHaveAttribute("data-view", "interior");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
