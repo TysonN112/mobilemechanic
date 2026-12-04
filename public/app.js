@@ -64,7 +64,9 @@ const state = {
 const guestVehicleKey = "mobilemechanic.guest-vehicles";
 const loadGuestVehicles = () => {
   try {
-    const vehicles = JSON.parse(sessionStorage.getItem(guestVehicleKey) || "[]");
+    const vehicles = JSON.parse(
+      sessionStorage.getItem(guestVehicleKey) || "[]",
+    );
     return Array.isArray(vehicles) ? vehicles : [];
   } catch {
     return [];
@@ -222,6 +224,7 @@ function render() {
     explorer = mountExplorer($("#model"), {
       selected: state.selected,
       onSelect: openPart,
+      onViewState: showInteriorView,
       onModelState: (mode) => {
         state.modelMode = mode;
         const label = $(".model-label");
@@ -242,6 +245,10 @@ function render() {
     panel.setAttribute("aria-label", "Selected part");
     $(".side-stack").prepend(panel);
     showPartFocus(state.selected);
+    const enter = document.createElement("button");
+    enter.dataset.action = "enter-interior";
+    enter.innerHTML = `${icon("interior")} Enter interior`;
+    $(".model-controls").insertBefore(enter, $(".model-controls button"));
   }
   bindPage();
 }
@@ -527,8 +534,7 @@ function vehicleReview() {
             },
           ];
       if (!id) {
-        saved[saved.length - 1].configuration_id =
-          saved[saved.length - 1].id;
+        saved[saved.length - 1].configuration_id = saved[saved.length - 1].id;
       }
       saveGuestVehicles(saved);
       state.vehicles = saved;
@@ -551,7 +557,11 @@ function vehicleReview() {
     state.listings = await api("/listings");
     closeModal();
     render();
-    toast(state.user ? "Vehicle saved to your private garage." : "Vehicle saved in this browser tab.");
+    toast(
+      state.user
+        ? "Vehicle saved to your private garage."
+        : "Vehicle saved in this browser tab.",
+    );
   });
 }
 async function scanVIN() {
@@ -618,6 +628,45 @@ async function scanVIN() {
         ? "Camera permission denied. You can enter the VIN manually."
         : "Camera unavailable. Use manual VIN entry.";
   }
+}
+function showInteriorView(view) {
+  const panel = $("#part-focus");
+  if (!panel) return;
+  const inside = view !== "exterior";
+  const button = $('[data-action="enter-interior"]');
+  if (button) {
+    button.disabled = ["loading", "entering", "interior", "exiting"].includes(
+      view,
+    );
+    button.innerHTML = `${icon("interior")} ${view === "entering" ? "Opening door…" : view === "interior" ? "Inside the cabin" : view === "exiting" ? "Leaving cabin…" : "Enter interior"}`;
+  }
+  const hint = $(".model-controls > span");
+  if (hint)
+    hint.innerHTML = `${icon("info")} ${view === "interior" ? "Drag to look around · Reset view to step outside" : "Drag to rotate · Pinch or scroll to zoom"}`;
+  if (!inside) {
+    showPartFocus(state.selected);
+    return;
+  }
+  if (["loading", "entering", "interior"].includes(view)) state.selected = null;
+  panel.hidden = false;
+  $(".side-stack .assist-card").hidden = true;
+  const titles = {
+    loading: "Preparing the cabin…",
+    entering: "Come on in.",
+    interior: "Make yourself at home.",
+    exiting: "Stepping outside…",
+    unavailable: "Interior unavailable",
+  };
+  const descriptions = {
+    loading: "The vehicle model is loading.",
+    entering: "Opening the front passenger door and taking you inside.",
+    interior:
+      "Drag to look around the seats, dashboard and cabin. Take your time exploring.",
+    exiting: "Returning to the exterior and closing the door.",
+    unavailable:
+      "The interior needs the 3D model. Reload to try again, or explore the component guides below.",
+  };
+  panel.innerHTML = `<div class="eyebrow">${view === "interior" ? "Inside the MDX" : "Explore the interior"}</div><h2>${titles[view]}</h2><p>${descriptions[view]}</p><button class="primary" data-action="reset-model">${icon("arrow")} Back outside</button>`;
 }
 function showPartFocus(id) {
   const panel = $("#part-focus");
@@ -1079,6 +1128,10 @@ async function adminModal() {
   );
 }
 const actions = {
+  "enter-interior": () => {
+    state.selected = null;
+    explorer?.enterInterior();
+  },
   close: closeModal,
   account: accountModal,
   vehicles: vehiclesModal,
@@ -1086,7 +1139,7 @@ const actions = {
   "reset-model": () => {
     state.selected = null;
     explorer?.reset();
-    showPartFocus(null);
+    if ($("#model")?.dataset.view !== "exiting") showPartFocus(null);
   },
   symptoms: () => symptomsModal(),
   dashboard,
@@ -1143,7 +1196,18 @@ document.addEventListener("click", async (e) => {
     else if (b.dataset.issue) issueModal(b.dataset.issue);
     else if (b.dataset.system) {
       state.category = b.dataset.system;
-      render();
+      state.selected = null;
+      if (state.category === "interior") {
+        $$("[data-system]").forEach((tab) =>
+          tab.classList.toggle("selected", tab === b),
+        );
+        $(".section-heading h2").textContent = "Explore your interior.";
+        $(".component-grid").innerHTML = state.catalog.components
+          .filter((c) => c.category_id === "interior")
+          .map(componentCard)
+          .join("");
+        explorer?.enterInterior();
+      } else render();
     } else if (b.dataset.listing) {
       e.preventDefault();
       listingModal(b.dataset.listing);
