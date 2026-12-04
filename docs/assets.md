@@ -1,5 +1,50 @@
 # Vehicle assets and importing another car
 
+## Market part models (2026-12-02)
+
+The four sample Market listings now use local GLB models and rendered PNG posters
+in `public/models/parts/`. Open a listing for the interactive viewer. These are
+generic visual references, not scans of the listed products, verified Acura parts,
+or fitment evidence. Seller-uploaded photos keep priority; new seller inventory
+is never automatically assigned a generic model by category.
+
+| File | Creator and source | License and preparation |
+| --- | --- | --- |
+| `alternator.glb` | [Innerscene, Car alternator](https://www.innerscene.com/tools/library/3d-parts/car-alternator-1f116d77) | CC0 1.0; downloaded GLB unchanged |
+| `headlight.glb` | [Innerscene, Car headlamp unit](https://www.innerscene.com/tools/library/3d-parts/car-headlamp-unit-0da2c31d) | CC0 1.0; downloaded GLB unchanged |
+| `brake-pads.glb` | [NVIDIA SimReady, brakeSystem_pad_b01](https://huggingface.co/datasets/nvidia/simready-assets/tree/main/brakeSystem_pad_b01), web conversion by [CodePawl](https://huggingface.co/datasets/codepawl/simready-glb) | CC BY 4.0; CodePawl's compressed GLB downloaded unchanged |
+| `cabin-filter.glb` | Original Mobile Mechanic generic pleated filter; `scripts/build-cabin-filter.js` | Repository MIT license; made for this app because the found downloadable engine-filter models were the wrong type |
+
+The original NVIDIA dataset and the CodePawl conversion both declare CC BY 4.0.
+License texts are included alongside the assets in `CC-BY-4.0.txt` and
+`CC0-1.0.txt`; the filter uses the repository `LICENSE`. Visible listing credits
+link to each source and license. The PNGs are renders of these same models.
+Geometry is centered and normalized only at runtime; no model is measured to
+establish compatibility, and no manufacturer endorsement is implied.
+
+Total GLB download size is approximately 2.6 MB, plus approximately 0.2 MB of
+posters. Only the opened listing downloads its GLB. The viewer renders on demand,
+caps pixel density, and disposes controls, textures, geometry, materials and GPU
+context when closed. Reduced-motion mode has no automatic rotation; touch drag,
+pinch zoom, keyboard arrows, plus/minus and reset are available. Missing models,
+failed textures and unavailable WebGL retain a poster and usable listing details.
+
+The existing local Three.js loader bundle now also exports OrbitControls and the
+Meshopt decoder. Embedded image decoding requires `blob:` in CSP `connect-src`;
+models, scripts and images are still hosted locally, without third-party embeds.
+
+To rebuild the original filter and posters:
+
+```sh
+node scripts/build-cabin-filter.js
+npm run build:vendor
+# With the app running at localhost:3000:
+node scripts/render-market-posters.js
+```
+
+File sizes, hashes and exact download URLs are recorded in
+`public/models/parts/sources.json`.
+
 ## Uploaded MDX
 
 The explorer now uses `public/models/acura-mdx.glb`, converted from the user's `acura-mdx.zip` / `source/untitled.blend`. The 95 MB Blender source contains 111 mesh objects and 1,222,767 triangles. The browser derivative has 383,039 triangles and is **1.59 MB** with Draco compression. The original ZIP is unchanged; a source copy is in ignored `data/source/mdx/`.
