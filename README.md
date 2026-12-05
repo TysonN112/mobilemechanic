@@ -19,7 +19,7 @@ The database is created automatically at `data/app.sqlite` and uploaded photos a
 
 - Registration, login, logout, profile name updates, scrypt password hashing, expiring HttpOnly sessions, same-origin write checks and request limits.
 - Private multi-vehicle garages: manual entry, optional VIN, review before save, edit, remove and active-vehicle switching. VINs never appear on public listings or seller profiles.
-- A **real server-side NHTSA vPIC lookup** with timeout, format checks, decoded-field disclosure and manual fallback. NHTSA may return incomplete results. A valid format is not proof of identity, and this app does not independently calculate the VIN check digit. [NHTSA API documentation](https://vpic.nhtsa.dot.gov/api/).
+- A **real server-side NHTSA vPIC lookup** with timeout, format checks, decoded-field disclosure and manual fallback. NHTSA may return incomplete results. A valid format and ISO 3779 check digit catch common typos before lookup, though they are not proof of vehicle identity. [NHTSA API documentation](https://vpic.nhtsa.dot.gov/api/).
 - Camera **barcode** scanning on browsers with `BarcodeDetector`, camera permission and a secure context (HTTPS or localhost). Manual entry remains available. Printed-text OCR is not connected.
 - Uploaded MDX model in Three.js, optimized to a 1.59 MB GLB. Smooth rotation/zoom, animated camera focus on selected parts, brake-assembly reveal, reset, eight system categories and an unobstructed part panel. Reduced-motion mode snaps directly; missing assets use the schematic and no-WebGL devices retain the component list. Model year and internal hotspots are **not verified MDX service information**. See [asset provenance and conversion](docs/assets.md).
 - Component search by name, system, symptom and sample part number; related components, learning lessons, glossary, warning-light and maintenance concepts.
@@ -31,7 +31,7 @@ The database is created automatically at `data/app.sqlite` and uploaded photos a
 
 ## Sample data and compatibility
 
-The initial dataset has one example configuration, nine component types, four fictional purchasable parts/listings, three general issue examples, nine component lessons and one explicitly labeled sample review. The sample seller and buyer cannot sign in. Sample orders use `demonstration`, never `completed`, and do not count as actual sales. No verified-purchase badge is shown. No sample listing can receive messages or payments.
+The initial dataset has one example configuration, nine component types, four fictional purchasable parts/listings, five general issue examples, nine component lessons and one explicitly labeled sample review. The sample seller and buyer cannot sign in. Sample orders use `demonstration`, never `completed`, and do not count as actual sales. No verified-purchase badge is shown. No sample listing can receive messages or payments.
 
 The component library describes general systems. Shared lessons are general education; no other make/model has model-specific catalog coverage. Common-problem examples are labeled **general automotive issues**, not documented MDX defects or frequency rankings. Sources and review dates are displayed. No prevalence dataset is connected.
 
