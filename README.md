@@ -31,7 +31,7 @@ The database is created automatically at `data/app.sqlite` and uploaded photos a
 
 ## Sample data and compatibility
 
-The initial dataset has one example configuration, nine component types, four fictional purchasable parts/listings, three general issue examples, nine component lessons and one explicitly labeled sample review. The sample seller and buyer cannot sign in. Sample orders use `demonstration`, never `completed`, and do not count as actual sales. No verified-purchase badge is shown. No sample listing can receive messages or payments.
+The initial dataset has one example configuration, nine component types, four fictional purchasable parts/listings, five general issue examples, nine component lessons and one explicitly labeled sample review. The sample seller and buyer cannot sign in. Sample orders use `demonstration`, never `completed`, and do not count as actual sales. No verified-purchase badge is shown. No sample listing can receive messages or payments.
 
 The component library describes general systems. Shared lessons are general education; no other make/model has model-specific catalog coverage. Common-problem examples are labeled **general automotive issues**, not documented MDX defects or frequency rankings. Sources and review dates are displayed. No prevalence dataset is connected.
 
