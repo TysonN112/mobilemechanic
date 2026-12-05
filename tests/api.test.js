@@ -172,9 +172,9 @@ test("accounts, private garages, fitment, inventory, messaging and review bounda
     (await a("/vin/decode", "POST", { vin: "1111111111111111I" })).status,
     400,
   );
-    assert.equal(
-  (await a("/vin/decode", "POST", { vin: "5FRYD4H50HB000001" })).status,
-  400,
+  assert.equal(
+    (await a("/vin/decode", "POST", { vin: "5FRYD4H50HB000001" })).status,
+    400,
   );
   let result = await a("/vehicles", "POST", vehicle);
   assert.equal(result.status, 200);
@@ -468,6 +468,27 @@ test("cross-origin writes are rejected and uploads enforce ownership and image t
       .status,
     404,
   );
+  assert.equal(
+    (
+      await b(
+        "/listings/" + l.data.id + "/photos/" + photo.id,
+        "DELETE",
+        {},
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await a(
+        "/listings/" + l.data.id + "/photos/" + photo.id,
+        "DELETE",
+        {},
+      )
+    ).status,
+    200,
+  );
+  assert.equal((await fetch(base + "/api/photos/" + photo.id)).status, 404);
   await a("/listings/" + l.data.id, "PUT", { ...listing, status: "archived" });
   assert.equal((await fetch(base + "/api/photos/" + photo.id)).status, 404);
 });
@@ -535,4 +556,14 @@ test("administrator actions are role protected and audited", async () => {
     ).status,
     403,
   );
+});
+
+test("catalog endpoint exposes complete categories, components, and general issues", async () => {
+  const anonymous = client();
+  const res = await anonymous("/catalog");
+  assert.equal(res.status, 200);
+  assert.equal(res.data.categories.length, 8);
+  assert.equal(res.data.components.length, 9);
+  assert.equal(res.data.issues.length, 5);
+  assert.ok(res.data.issues.some((i) => i.component_id === "alternator"));
 });

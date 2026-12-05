@@ -11,7 +11,7 @@ import {
   timingSafeEqual,
   createHash,
 } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { seed, seedSampleReview } from "./lib/catalog.js";
@@ -66,7 +66,10 @@ const vehicleSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .refine((v) => !v || validVIN(v), "Use a valid 17-character VIN (no I, O, or Q, and valid check digit).")
+    .refine(
+      (v) => !v || validVIN(v),
+      "Use a valid 17-character VIN (no I, O, or Q, and valid check digit).",
+    )
     .default(""),
 });
 const listingSchema = z.object({
@@ -668,6 +671,35 @@ export function createApp({
     } catch (e) {
       db.exec("ROLLBACK");
       throw e;
+    }
+    res.json({ ok: true });
+  });
+  app.delete("/api/listings/:id/photos/:photoId", auth, ownsListing, (req, res) => {
+    const photo = one(
+      "SELECT * FROM photos WHERE id=? AND listing_id=?",
+      req.params.photoId,
+      req.params.id,
+    );
+    if (!photo) fail(404, "Photo not found.");
+    db.exec("BEGIN");
+    try {
+      run("DELETE FROM photos WHERE id=? AND listing_id=?", photo.id, req.params.id);
+      const remaining = all(
+        "SELECT id FROM photos WHERE listing_id=? ORDER BY position",
+        req.params.id,
+      );
+      remaining.forEach((p, i) =>
+        run("UPDATE photos SET position=? WHERE id=?", i, p.id),
+      );
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+    try {
+      unlinkSync(path.join(dataDir, "photos", photo.filename));
+    } catch {
+      // Ignore if file was already removed from disk
     }
     res.json({ ok: true });
   });
