@@ -10,7 +10,7 @@
     root.dataset.theme = theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#101216" : "#f5f7fa");
+      ?.setAttribute("content", theme === "dark" ? "#080b11" : "#f5f7fa");
     const button = document.querySelector("[data-theme-toggle]");
     if (button) {
       const label = `Switch to ${theme === "dark" ? "light" : "dark"} mode`;
