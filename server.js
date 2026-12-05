@@ -11,7 +11,7 @@ import {
   timingSafeEqual,
   createHash,
 } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { seed, seedSampleReview } from "./lib/catalog.js";
@@ -28,7 +28,25 @@ const verifyPassword = (password, hash) => {
     scryptSync(password, salt, 64),
   );
 };
-export const validVIN = (vin) => /^[A-HJ-NPR-Z0-9]{17}$/.test(vin);
+const vinTransliteration = {
+  A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8,
+  J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9,
+  S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9,
+};
+const vinWeights = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+
+export const validVIN = (vin) => {
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return false;
+  let sum = 0;
+  for (let i = 0; i < 17; i++) {
+    const ch = vin[i];
+    const val = /\d/.test(ch) ? Number(ch) : vinTransliteration[ch];
+    sum += val * vinWeights[i];
+  }
+  const remainder = sum % 11;
+  const expected = remainder === 10 ? "X" : String(remainder);
+  return vin[8] === expected;
+};
 const text = z.string().trim().min(1).max(300);
 const long = z.string().trim().min(1).max(5000);
 const vehicleSchema = z.object({
@@ -48,7 +66,10 @@ const vehicleSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .refine((v) => !v || validVIN(v), "Use 17 characters, without I, O or Q.")
+    .refine(
+      (v) => !v || validVIN(v),
+      "Use a valid 17-character VIN (no I, O, or Q, and valid check digit).",
+    )
     .default(""),
 });
 const listingSchema = z.object({
@@ -330,7 +351,7 @@ export function createApp({
       .toUpperCase()
       .refine(
         validVIN,
-        "VIN must be 17 characters and cannot include I, O or Q.",
+        "VIN must be 17 valid characters (no I, O, or Q) with a valid check digit.",
       )
       .parse(req.body.vin);
     try {
@@ -650,6 +671,35 @@ export function createApp({
     } catch (e) {
       db.exec("ROLLBACK");
       throw e;
+    }
+    res.json({ ok: true });
+  });
+  app.delete("/api/listings/:id/photos/:photoId", auth, ownsListing, (req, res) => {
+    const photo = one(
+      "SELECT * FROM photos WHERE id=? AND listing_id=?",
+      req.params.photoId,
+      req.params.id,
+    );
+    if (!photo) fail(404, "Photo not found.");
+    db.exec("BEGIN");
+    try {
+      run("DELETE FROM photos WHERE id=? AND listing_id=?", photo.id, req.params.id);
+      const remaining = all(
+        "SELECT id FROM photos WHERE listing_id=? ORDER BY position",
+        req.params.id,
+      );
+      remaining.forEach((p, i) =>
+        run("UPDATE photos SET position=? WHERE id=?", i, p.id),
+      );
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+    try {
+      unlinkSync(path.join(dataDir, "photos", photo.filename));
+    } catch {
+      // Ignore if file was already removed from disk
     }
     res.json({ ok: true });
   });
