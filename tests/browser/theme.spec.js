@@ -4,6 +4,7 @@ test("theme follows system, persists an override, and applies to pages and dialo
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.locator("h1").evaluate(el => getComputedStyle(el).color)).toBe("rgb(24, 38, 59)");
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();

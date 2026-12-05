@@ -1,6 +1,6 @@
 /* Theme applies to every route, including dialogs rendered outside the app shell. */
 .breadcrumb-current {
-  color: var(--white);
+  color: var(--text);
 }
 .theme-toggle {
   flex-shrink: 0;
@@ -105,7 +105,7 @@
   color: #35455c;
 }
 :root[data-theme="light"] :is(.mini-heading h3, .empty h2) {
-  color: var(--white);
+  color: var(--text);
 }
 :root[data-theme="light"] :is(.component-card .icon-wrap, .lesson-art .icon) {
   color: #245bd7;
@@ -123,7 +123,7 @@
 :root[data-theme="light"] :is(input, select, textarea) {
   background: #fff;
   border-color: #cbd5e1;
-  color: var(--white);
+  color: var(--text);
 }
 :root[data-theme="light"] :is(input, textarea)::placeholder {
   color: #64748b;
@@ -190,4 +190,70 @@
     gap: 8px;
     padding-inline: 12px;
   }
+}
+
+/* Light equivalents for the shared design system. */
+:root[data-theme="light"] {
+  --bg-2: #edf2f8;
+  --surface-2: #eef2f7;
+  --surface-3: #e4ebf4;
+  --surface-hover: #e8eef7;
+  --line-2: #cbd5e1;
+  --line-3: #a4b4c9;
+  --text: #18263b;
+  --text-2: #35455c;
+  --faint: #596779;
+  --accent: #245bd7;
+  --accent-hover: #1948b0;
+  --accent-ink: #244f9c;
+  --accent-soft: #edf3ff;
+  --accent-line: #b7cdfa;
+  --red: #b42332;
+  --red-soft: #fff0f1;
+  --red-line: #eab9c1;
+  --shadow-1: 0 1px 2px #18263b0a;
+  --shadow-2: 0 10px 28px -12px #18263b20;
+  --shadow-3: 0 30px 70px -20px #18263b30;
+}
+:root[data-theme="light"] :is(.content.market-page, .content.learn-page) {
+  background: var(--bg);
+}
+:root[data-theme="light"]
+  :is(
+    .market-page .market-grid > .card,
+    .market-page .searchbar,
+    .learn-page .learn-card,
+    .learn-page .library-card
+  ) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+:root[data-theme="light"]
+  :is(
+    .learn-page .learn-card .lesson-art,
+    .market-model,
+    .product-art:has(.listing-model-image)
+  ) {
+  background: #eef2f7;
+  border-color: var(--line);
+}
+:root[data-theme="light"] :is(.market-model-toolbar, .model-preview-badge) {
+  background: #e4ebf4;
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="light"]
+  :is(
+    .market-model-toolbar [role="status"],
+    .model-reference,
+    .brand:hover,
+    .text-button:hover:not(:disabled)
+  ) {
+  color: var(--text-2);
+}
+:root[data-theme="light"] .system-tabs {
+  background: var(--surface);
+}
+:root[data-theme="light"] .model-controls button {
+  background: var(--surface-2);
 }
