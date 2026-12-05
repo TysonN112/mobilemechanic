@@ -115,7 +115,7 @@ const vehicle = {
   trim: "Technology Package",
   engine: "3.5L V6",
   drivetrain: "SH-AWD",
-  vin: "5FRYD4H50HB000001",
+  vin: "5FRYD4H58HB000001",
   mileage: 80000,
   nickname: "Daily driver",
 };
@@ -171,6 +171,10 @@ test("accounts, private garages, fitment, inventory, messaging and review bounda
   assert.equal(
     (await a("/vin/decode", "POST", { vin: "1111111111111111I" })).status,
     400,
+  );
+    assert.equal(
+  (await a("/vin/decode", "POST", { vin: "5FRYD4H50HB000001" })).status,
+  400,
   );
   let result = await a("/vehicles", "POST", vehicle);
   assert.equal(result.status, 200);
