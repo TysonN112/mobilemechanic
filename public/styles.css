@@ -2270,3 +2270,259 @@ input[type="checkbox"]:checked {
   .market-model-stage { height: 240px; }
   .product-art:has(.listing-model-image) { height: 190px; }
 }
+
+/* Parts library: readable guides with a single, focused search area. */
+.parts-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 48px;
+  align-items: center;
+  margin: 8px 0 32px;
+}
+.parts-intro .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+  font-size: 0.75rem;
+}
+.parts-intro h1 {
+  font-size: clamp(2rem, 3.7vw, 3.25rem);
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  margin-bottom: 18px;
+}
+.parts-intro > div > p {
+  max-width: 560px;
+  font-size: 1rem;
+  margin-bottom: 0;
+}
+.parts-help {
+  padding: 24px;
+  border-left: 2px solid var(--accent-line);
+}
+.parts-help > .icon {
+  color: var(--accent-hover);
+  width: 24px;
+  height: 24px;
+  margin-bottom: 14px;
+}
+.parts-help h2 {
+  font-size: 1.0625rem;
+}
+.parts-help p {
+  font-size: 0.875rem;
+  margin: 10px 0 16px;
+}
+.parts-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 30px;
+}
+.parts-vehicle > .icon {
+  color: var(--accent-hover);
+  width: 24px;
+  height: 24px;
+}
+.parts-vehicle > div {
+  flex: 1;
+}
+.parts-vehicle strong {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.parts-vehicle span {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.parts-vehicle button {
+  flex-shrink: 0;
+}
+.parts-search-label {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: 10px;
+}
+.parts-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 12px;
+}
+.parts-search-row .searchbar {
+  margin: 0;
+  min-height: 54px;
+  border-radius: 10px;
+}
+.parts-search-row input {
+  font-size: 1rem;
+}
+.parts-search-row select {
+  margin: 0;
+  min-height: 54px;
+  font-size: 0.875rem;
+}
+.parts-library {
+  gap: 20px;
+}
+.parts-results-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 30px;
+  padding-bottom: 2px;
+}
+.parts-results-heading h2 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.parts-results-heading > span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.parts-page .part-guide {
+  padding: 0;
+  align-items: stretch;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.part-guide-art {
+  height: 134px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 24px 30px;
+  background: linear-gradient(120deg, var(--surface-2), var(--accent-soft));
+  border-bottom: 1px solid var(--line);
+}
+.part-guide-art > .icon {
+  height: 70px;
+  width: 70px;
+  stroke-width: 1;
+  color: var(--accent-hover);
+}
+.part-category {
+  position: absolute;
+  top: 22px;
+  left: 24px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 5px 9px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.part-guide-body {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  flex: 1;
+}
+.parts-page .part-guide h2 {
+  font-size: 1.125rem;
+  margin: 0 0 10px;
+}
+.parts-page .part-guide-body > p {
+  font-size: 1rem;
+  line-height: 1.65;
+  flex: 1;
+  margin: 0 0 22px;
+}
+.part-symptoms {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.part-symptoms > span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.parts-page .part-symptoms p {
+  font-size: 0.875rem;
+  margin: 6px 0 0;
+  line-height: 1.6;
+}
+.parts-page .part-guide button {
+  width: 100%;
+  margin-top: 22px;
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+.parts-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 28px 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+@media (max-width: 1100px) {
+  .parts-intro {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 20px;
+  }
+  .parts-library {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .parts-intro {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .parts-help {
+    padding: 16px 20px;
+  }
+  .parts-help > .icon {
+    display: none;
+  }
+  .parts-help p {
+    margin-bottom: 12px;
+  }
+  .parts-vehicle {
+    flex-wrap: wrap;
+  }
+  .parts-vehicle button {
+    margin-left: 38px;
+  }
+}
+@media (max-width: 650px) {
+  .parts-intro {
+    margin-top: 0;
+  }
+  .parts-intro h1 {
+    font-size: 2.25rem;
+  }
+  .parts-search-row,
+  .parts-library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parts-results-heading {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .parts-results-heading h2 {
+    font-size: 1.125rem;
+  }
+  .parts-results-heading button {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .part-guide-art {
+    height: 120px;
+  }
+  .part-guide-body {
+    padding: 22px;
+  }
+}

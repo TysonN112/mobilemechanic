@@ -294,10 +294,13 @@ function componentCard(c) {
   return `<button class="component-card" data-part="${c.id}"><span class="icon-wrap">${icon(c.category_id)}</span><span><strong>${esc(c.name)}</strong><small>${esc(state.catalog.categories.find((x) => x.id === c.category_id).name)} system</small></span>${icon("chevron", "arrow")}</button>`;
 }
 function partsPage() {
-  return `<div class="page-heading"><div><div class="eyebrow" style="margin-bottom:10px">Piece by piece</div><h1>Get to know your parts.</h1><p>A little understanding makes every next step easier.</p></div><button class="quiet" data-action="symptoms">${icon("spark")}<span class="desktop-only">Symptom finder</span></button></div><div class="notice">${active() ? `Active vehicle: ${esc(vehicleName(active()))}. General learning applies across vehicles; the catalog contains sample MDX products only.` : "Exploring a sample 2017 Acura MDX. Add your vehicle to check listing compatibility."}</div><div class="searchbar">${icon("search")}<input id="parts-search" aria-label="Search parts" placeholder="Search a part, symptom, or part number…" value="${esc(state.q)}"></div><div class="filters"><select id="parts-category" aria-label="Filter part category"><option value="all">All systems</option>${state.catalog.categories.map((c) => `<option value="${c.id}" ${state.category === c.id ? "selected" : ""}>${c.name}</option>`).join("")}</select><span class="help-text">General component library · exact fitment is checked on listings</span></div><div class="library-grid" id="parts-results">${partsResults()}</div>`;
+  return `<section class="parts-intro"><div><span class="eyebrow">The component library</span><h1>Know your car.<br>Part by part.</h1><p>Understand what each part does, spot common symptoms, and make your next step with confidence.</p></div><aside class="parts-help">${icon("spark")}<h2>Not sure where to start?</h2><p>Start with what you’re noticing. Our symptom guide helps you narrow it down.</p><button class="quiet" data-action="symptoms">Symptom finder</button></aside></section>
+  <div class="parts-vehicle">${icon("car")}<div><strong>${active() ? esc(vehicleName(active())) : "Exploring the sample Acura MDX"}</strong><span>General component guides. Confirm exact fitment on individual listings.</span></div><button class="text-button" data-action="${active() ? "vehicles" : "add-vehicle"}">${active() ? "Change vehicle" : "Add your vehicle"}</button></div>
+  <section class="parts-tools" aria-label="Find components"><label class="parts-search-label" for="parts-search">Find a component</label><div class="parts-search-row"><div class="searchbar">${icon("search")}<input id="parts-search" aria-label="Search parts" placeholder="Try battery, brake noise, or a part number" value="${esc(state.q)}"></div><select id="parts-category" aria-label="Filter part category"><option value="all">All systems</option>${state.catalog.categories.map((c) => `<option value="${c.id}" ${state.category === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></section>
+  <div class="library-grid parts-library" id="parts-results">${partsResults()}</div><p class="parts-footnote">${icon("info")} These guides explain common components and symptoms. They do not confirm a diagnosis or vehicle compatibility.</p>`;
 }
 function partsResults() {
-  const q = state.q.toLowerCase();
+  const q = state.q.trim().toLowerCase();
   const list = state.catalog.components.filter(
     (c) =>
       (state.category === "all" || c.category_id === state.category) &&
@@ -313,17 +316,14 @@ function partsResults() {
         .toLowerCase()
         .includes(q),
   );
-  return list.length
-    ? list
-        .map(
-          (c) =>
-            `<article class="card library-card"><span class="card-icon" style="margin-bottom:0">${icon(c.category_id)}</span><h2>${esc(c.name)}</h2><p>${esc(c.purpose)}</p><small>${esc(c.category_id)} · General education</small><button data-part="${c.id}">Explore part </button></article>`,
-        )
-        .join("")
-    : empty(
-        "No parts found.",
-        "Try “battery,” “brakes,” “noise,” or a sample part number.",
-      );
+  const heading = `<div class="parts-results-heading"><h2>${state.category === "all" ? "Explore components" : esc(state.catalog.categories.find(c => c.id === state.category)?.name || "Components")}</h2><span role="status" aria-live="polite">${list.length} component${list.length === 1 ? "" : "s"}${q ? " found" : ""}</span>${q || state.category !== "all" ? '<button class="text-button" data-action="clear-parts">Reset filters</button>' : ""}</div>`;
+  return heading + (list.length
+    ? list.map((c) => {
+      const category = state.catalog.categories.find(x => x.id === c.category_id)?.name || c.category_id;
+      return `<article class="card library-card part-guide"><div class="part-guide-art"><span class="part-category">${esc(category)}</span>${icon(c.category_id)}</div><div class="part-guide-body"><h2>${esc(c.name)}</h2><p>${esc(c.purpose)}</p><div class="part-symptoms"><span>Common signs</span><p>${esc(c.symptoms)}</p></div><button data-part="${c.id}" aria-label="Explore part: ${esc(c.name)}">Explore part</button></div></article>`;
+    }).join("")
+    : empty("No matching components", "Try a broader search, such as battery, brakes, or noise.", '<button data-action="clear-parts">Clear search and filters</button>'));
+
 }
 function marketModelMarkup(model) {
   return `<div class="market-model" data-model-state="loading"><div class="market-model-stage"><img class="model-poster" src="/models/parts/${model.file}.png" alt="${esc(model.label)} 3D reference"></div><div class="market-model-toolbar"><span role="status">Loading 3D preview...</span><div><button type="button" data-model-zoom-out aria-label="Zoom out" disabled>&minus;</button><button type="button" data-model-zoom-in aria-label="Zoom in" disabled>+</button><button type="button" data-model-reset disabled>Reset view</button></div></div></div><p class="model-reference">Generic 3D reference - appearance and fitment may differ.</p><p class="model-credit">Model: <a href="${model.source}" target="_blank" rel="noopener">${esc(model.author)}</a> &middot; <a href="${model.licenseURL}" target="_blank" rel="noopener">${model.license}</a>${model.file === "brake-pads" ? " - Converted for web by CodePawl" : ""}</p>`;
@@ -1163,6 +1163,7 @@ async function adminModal() {
   );
 }
 const actions = {
+  "clear-parts": () => { state.q = ""; state.category = "all"; render(); $("#parts-search")?.focus(); },
   "enter-interior": () => {
     state.selected = null;
     explorer?.enterInterior();
